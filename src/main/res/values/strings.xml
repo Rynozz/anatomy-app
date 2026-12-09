@@ -19,5 +19,5 @@
     <string name="restart">Restart</string>
     <string name="share">Share</string>
     <string name="about">About Anatomy 3D Viewer</string>
-    <string name="developer">Developed with Android & Three.js</string>
+    <string name="developer">Developed with Android &amp; Three.js</string>
 </resources>
