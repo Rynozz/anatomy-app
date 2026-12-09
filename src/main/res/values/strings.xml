@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Anatomy 3D Viewer</string>
+    <string name="action_search">Search</string>
+    <string name="action_favorite">Favorite</string>
+    <string name="reset_view">Reset View</string>
+    <string name="hide_structure">Hide</string>
+    <string name="fade_others">Fade Others</string>
+    <string name="isolate_structure">Isolate</string>
+    <string name="studies">Studies</string>
+    <string name="quiz">Quiz</string>
+    <string name="score">Score</string>
+    <string name="correct">Correct!</string>
+    <string name="incorrect">Incorrect</string>
+    <string name="question">Question</string>
+    <string name="answer">Answer</string>
+    <string name="next">Next</string>
+    <string name="skip">Skip</string>
+    <string name="restart">Restart</string>
+    <string name="share">Share</string>
+    <string name="about">About Anatomy 3D Viewer</string>
+    <string name="developer">Developed with Android & Three.js</string>
+</resources>

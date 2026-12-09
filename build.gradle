@@ -1,0 +1,75 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'com.google.devtools.kotlin.kapt'
+}
+
+android {
+    namespace 'com.example.anatomyapp'
+    compileSdk 33
+    defaultConfig {
+        applicationId "com.example.anatomyapp"
+        minSdk 24
+        targetSdk 33
+        versionCode 1
+        versionName "1.0"
+        multiDexEnabled true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = '1.8'
+    }
+
+    // Enable split configuration for native libraries
+    splitting {
+        enable = true
+        {
+            // Base module with Java/Kotlin code
+            module = "base"
+            // ARM64 v8a - most devices
+            abi = ["arm64-v8a"]
+            // Also include x86_64 for emulators
+            // abi = ["x86_64"]
+        }
+    }
+
+    buildFeatures {
+        viewBinding true
+    }
+}
+
+dependencies {
+
+    // AndroidX Core
+    implementation "androidx.core:core-ktx:1.13.0"
+    implementation "androidx.lifecycle:lifecycle-runtime-ktx:2.8.0"
+    implementation "androidx.activity:activity-ktx:1.8.2"
+    implementation "androidx.annotation:annotation:1.6.0"
+
+    // Material Design 3
+    implementation "com.google.android.material:material:1.11.0"
+
+    // Kotlin coroutines
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3"
+
+    // JSON handling
+    implementation "com.google.code.gson:gson:2.10.1"
+
+    // Study quiz - optional local storage
+    implementation "androidx.room:room-ktx:2.5.0-rc01"
+    implementation "androidx.datastore:datastore-preferences:1.1.1"
+
+    // Activity composition
+    implementation "androidx.compose.compose-bom:bom:2024.01.00" // Will be managed by BOM
+
+    // Testing
+    testImplementation "junit:junit:4.13.2"
+    androidTestImplementation "androidx.test:runner:1.5.4"
+    androidTestImplementation "androidx.test.espresso:espresso-core:3.5.0"
+    androidTestImplementation "androidx.test:rules:1.5.0"
+}

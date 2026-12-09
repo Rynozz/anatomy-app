@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Material 3 colors adapted for medical visualization -->
+    <color name="colorPrimary">#1e2131</color>
+    <color name="colorPrimaryContainer">#2a2e40</color>
+    <color name="colorOnPrimary">#ffffff</color>
+    <color name="colorSecondary">#6c5ce7</color>
+    <color name="colorSecondaryContainer">#a58bff</color>
+    <color name="colorOnSecondary">#ffffff</color>
+
+    <!-- Background colors -->
+    <color name="colorBackground">#11151d</color>
+    <color name="colorBackgroundDimmed">#1a1e27</color>
+    <color name="colorSurface">#1a1e27</color>
+    <color name="colorSurfaceVariant">#2a2e40</color>
+    <color name="colorOnBackground">#f0f2f5</color>
+    <color name="colorOnSurface">#f0f2f5</color>
+
+    <!-- Anatomy-specific accent colors -->
+    <color name="colorArtery">#ff4466</color>
+    <color name="colorVein">#4488ff</color>
+    <color name="colorNerve">#ffaa00</color>
+    <color name="colorBone">#f8f9fa</color>
+    <color name="colorTissue">#ffd1e7</color>
+
+    <!-- Elevation shadows -->
+    <dimen name="elevation_1">2dp</dimen>
+    <dimen name="elevation_2">4dp</dimen>
+    <dimen name="elevation_3">8dp</dimen>
+
+    <!-- Material 3 typography -->
+    <style name="TextAppearance.Material3.Body1">
+        <item name="fontFamily">@font/inter</item>
+        <item name="fontWeight">400</item>
+        <item name="textSize">16sp</item>
+    </style>
+
+    <style name="TextAppearance.Material3.Subtitle1">
+        <item name="fontFamily">@font/inter</item>
+        <item name="fontWeight">500</item>
+        <item name="textSize">14sp</item>
+    </style>
+
+    <style name="TextAppearance.Material3.Button">
+        <item name="fontFamily">@font/inter</item>
+        <item name="fontWeight">500</item>
+        <item name="textSize">14sp</item>
+    </style>
+</resources>
