@@ -56,8 +56,8 @@ const DETAILED_CARDS:{id:string;label:string;keywords:string[];systems?:SystemId
   {id:'liver',label:'Liver & Gallbladder',keywords:['liver','gallbladder','hepatic','bile'],systems:['digestive']},
   {id:'stomach',label:'Stomach & GI',keywords:['stomach','duodenum','esophagus','intestine'],systems:['digestive']},
   {id:'eye',label:'Eye',keywords:['eye','optic','retina','cornea','lens','orbicularis oculi'],systems:['sensory']},
-  {id:'spine',label:'Vertebral Column',keywords:['vertebra','sacrum','coccyx','intervertebral'],systems:['skeletal','borrowed','muscular']},
-  {id:'skull',label:'Skull & Cranium',keywords:['skull','cranium','mandible','maxilla','frontal bone','parietal','temporal','occipital'],systems:['skeletal','borrowed','muscular']},
+  {id:'spine',label:'Vertebral Column',keywords:['vertebra','sacrum','coccyx','intervertebral'],systems:['skeletal']},
+  {id:'skull',label:'Skull & Cranium',keywords:['skull','cranium','mandible','maxilla','frontal bone','parietal','temporal','occipital'],systems:['skeletal']},
   {id:'pancreas',label:'Pancreas',keywords:['pancreas','pancreatic'],systems:['digestive','endocrine']},
   {id:'thyroid',label:'Thyroid Gland',keywords:['thyroid','parathyroid'],systems:['endocrine']},
   {id:'spleen',label:'Spleen & Lymph',keywords:['spleen','lymph','thymus'],systems:['lymphatic']},
@@ -157,6 +157,7 @@ export default function Home(){
   const [details,setDetails]=useState(false);
   const [fadeOthers,setFadeOthers]=useState(false);
   const [hiddenIds,setHiddenIds]=useState<string[]>([]);
+  const [focusIds,setFocusIds]=useState<string[]>([]);
   const [muscleLayer,setMuscleLayer]=useState(3);
   const [slicePct,setSlicePct]=useState(100);
   const [query,setQuery]=useState('');
@@ -278,7 +279,7 @@ export default function Home(){
     setScreen('viewer');
     setDetails(false);
     const act:PendingAction=card.id==='full'
-      ?{systems:['skeletal','borrowed','muscular'],view:'front',isolate:false}
+      ?{systems:['skeletal'],view:'front',isolate:false}
       :{keywords:card.keywords,view:card.view??'front',isolate:true};
     if(targetSex!==sex){
       setSex(targetSex);
@@ -295,12 +296,31 @@ export default function Home(){
     setModelsOpen(false);
     setScreen('viewer');
     setDetails(false);
-    const act:PendingAction={keywords:card.keywords,systems:card.systems,view:'front',isolate:true};
-    if(atlas)applyAction(atlas,act);
-    else setPendingAction(act);
+    setFadeOthers(false);
+    setHiddenIds([]);
+    if(atlas){
+      const kws=card.keywords.map(k=>k.toLowerCase());
+      const sysSet=new Set(card.systems??[]);
+      const matched=atlas.parts.filter(p=>{
+        const n=p.name.toLowerCase();
+        if(card.id==='heart')return p.system==='cardiac'||/heart|pericard|coronar|atrium|ventricle|auricle|pulmonary trunk|superior vena cava|inferior vena cava|ascending aorta/.test(n);
+        if(card.id==='brain')return p.system==='brain';
+        if(card.id==='kidney')return p.system==='urinary';
+        return (sysSet.size===0||sysSet.has(p.system))&&kws.some(k=>n.includes(k));
+      });
+      const list=matched.length>0?matched:atlas.parts.filter(p=>sysSet.has(p.system));
+      const ids=list.map(p=>p.id);
+      const vis=Array.from(new Set(list.map(p=>p.system))) as SystemId[];
+      setFocusIds(ids);
+      setState(s=>({...s,visible:vis.length?vis:(card.systems??['skeletal']),selected:[],isolate:false,view:'front',reset:s.reset+1}));
+    }else{
+      const act:PendingAction={keywords:card.keywords,systems:card.systems,view:'front',isolate:true};
+      setPendingAction(act);
+    }
   };
 
   const toggleDockSystem=(item:typeof DOCK_SYSTEMS[number])=>{
+    setFocusIds([]);
     const ids:SystemId[]=[item.id,...(item.extra??[])];
     setDetails(false);
     setState(s=>{
@@ -308,7 +328,8 @@ export default function Home(){
       let next=active
         ?s.visible.filter(v=>!ids.includes(v))
         :[...new Set([...s.visible,...ids])];
-      if(!active&&item.id==='brain'){next=next.filter(v=>v!=='muscular'&&v!=='connective');}
+      if(!active&&item.id==='brain'){next=['brain'];}
+      if(!active&&item.id==='cardiac'){next=['cardiac'];}
       return{...s,visible:next,isolate:false};
     });
   };
@@ -319,7 +340,7 @@ export default function Home(){
     setDetails(false);
     setRecentsOpen(false);
     setScreen('viewer');
-    setFadeOthers(false);setHiddenIds([]);setMuscleLayer(3);setSlicePct(100);setState(s=>({...initial(sex),view:'front',reset:s.reset+1}));
+    setFadeOthers(false);setHiddenIds([]);setFocusIds([]);setMuscleLayer(3);setSlicePct(100);setState(s=>({...initial(sex),view:'front',reset:s.reset+1}));
   };
 
   const startQuizQuestion=()=>{
@@ -366,7 +387,7 @@ export default function Home(){
           <ZAnatomyScene
             atlas={atlas}
             fade={fadeOthers}
-            hiddenIds={hiddenIds}
+            hiddenIds={hiddenIds} focusIds={focusIds}
             female={sex==='female'}
             muscleLayer={muscleLayer}
             slicePct={slicePct}

@@ -23,7 +23,7 @@ interface Props {
   hiddenIds?:string[];
   female?:boolean;
   muscleLayer?:number;
-  slicePct?:number;
+  slicePct?:number;focusIds?:string[];
 }
 
 let entryFadeMat:T.MeshStandardMaterial|null=null;
@@ -48,10 +48,11 @@ function makeFiberMap(){
   return tex;
 }
 
-export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,fade=false,hiddenIds=[],female=false,muscleLayer=3,slicePct=100}:Props){
+export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,fade=false,hiddenIds=[],female=false,muscleLayer=3,slicePct=100,focusIds=[]}:Props){
   const femaleRef=useRef(female);femaleRef.current=female;
   const layerRef=useRef(muscleLayer);layerRef.current=muscleLayer;
   const sliceRef=useRef(slicePct);sliceRef.current=slicePct;
+  const focusRef=useRef(focusIds);focusRef.current=focusIds;
   const rendererRef=useRef<T.WebGLRenderer|null>(null);
   const boundsRef=useRef<{minY:number;maxY:number}>({minY:0,maxY:1.8});
   const clipPlaneRef=useRef(new T.Plane(new T.Vector3(0,-1,0),10));
@@ -77,6 +78,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
   const centerRef=useRef<T.Vector3>(new T.Vector3(0,0.9,0));
   const framedRef=useRef(false);
   const lastResetRef=useRef(-1);
+  const lastFocusKeyRef=useRef('');
   const hiMatRef=useRef<T.MeshStandardMaterial|null>(null);
 
   const applyView=(view:SceneState['view'],targetBox?:T.Box3)=>{
@@ -98,6 +100,10 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     const selSet=new Set(st.selected);
     const visSet=new Set(st.visible);
     const hi=hiMatRef.current;
+    const fList=focusRef.current;
+    const fSet=fList.length>0?new Set(fList):null;
+    const fKey=fList.length>0?`${fList.length}:${fList[0]}`:'';
+    const focusBox=new T.Box3();
     const brainOn=visSet.has('brain');
     const skullCapIds=new Set(atlas.parts.filter(p=>p.system==='skeletal'&&/\b(frontal|parietal|occipital|temporal|calvaria)\b/i.test(p.name)).map(p=>p.id));
     const selBox=new T.Box3();
@@ -106,7 +112,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
       const isHid=hiddenRef.current.includes(id)&&!isSel;
       if(!entryFadeMat)entryFadeMat=new T.MeshStandardMaterial({color:'#8b95a5',transparent:true,opacity:0.16,depthWrite:false,roughness:0.7});
       const layerOk=entry.system!=='muscular'||entry.layer<=layerRef.current||isSel;
-      const skullOpen=brainOn&&skullCapIds.has(id);entry.mesh.visible=!isHid&&!skullOpen&&layerOk&&(st.isolate?isSel:(visSet.has(entry.system)||isSel));
+      const skullOpen=!fSet&&brainOn&&skullCapIds.has(id);entry.mesh.visible=!isHid&&!skullOpen&&layerOk&&(fSet?(fSet.has(id)||isSel):(st.isolate?isSel:(visSet.has(entry.system)||isSel)));
       entry.mesh.material=isSel&&hi?hi:(fadeRef.current&&selSet.size>0?entryFadeMat:entry.baseMat);
       if(st.explode>0.001){
         entry.mesh.position.copy(entry.homePos).addScaledVector(entry.dir,st.explode*0.75);

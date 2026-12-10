@@ -12,9 +12,9 @@ SYSTEM_RULES = [
     ("venous", ["vein", "venous", "vena cava", "jugular", "portal", "sinus"]),
     ("lymphatic", ["lymph", "spleen", "thymus", "tonsil", "thoracic duct"]),
     ("nervous", ["nerv", "plexus", "gangli", "spinal cord", "cranial", "sciatic", "vagus", "brachial"]),
-    ("respiratory", ["respirat", "lung", "bronch", "trachea", "larynx", "pharynx", "pleura", "nasal", "diaphragm"]),
-    ("digestive", ["digest", "stomach", "liver", "intestin", "colon", "esophag", "pancrea", "gallbladder", "oral", "tooth", "teeth", "tongue", "periton", "rectum", "duoden"]),
-    ("urinary", ["urinar", "kidney", "renal", "ureter", "bladder", "urethra"]),
+    ("respiratory", ["respirat", "lung", "pulmo", "bronch", "trachea", "laryn", "pharyn", "pleura", "nasal", "diaphragm"]),
+    ("digestive", ["digest", "stomach", "gaster", "liver", "hepar", "intestin", "jejun", "ileum", "colon", "caecum", "cecum", "esophag", "oesophag", "pancrea", "gallbladder", "biliar", "oral", "gingiv", "gum", "tooth", "teeth", "tongue", "lingua", "salivar", "parotid", "palat", "periton", "rectum", "duoden"]),
+    ("urinary", ["urinar", "kidney", "renal", "ren ", "ureter", "bladder", "urethra"]),
     ("endocrine", ["endocrin", "thyroid", "adrenal", "suprarenal", "pituitary", "pineal"]),
     ("reproductive", ["reproduct", "genital", "testis", "prostate", "epididym", "seminal", "penis", "scrot"]),
     ("sensory", ["eye", "ear", "cochlea", "retina", "optic", "olfact", "sclera", "cornea", "lens", "tympan", "ossicle"]),
@@ -25,7 +25,9 @@ SYSTEM_RULES = [
 ]
 
 SKIP_PATTERNS = re.compile(
-    r"(\b(label|line|arrow|text|txt|cursor|camera|light|lamp|empty|slice|plane|grid|box|helper|ref|outline|pointer|pin|axis|widget|system|movement|general|how to|menu|shortcut|title|icon|cross|visceral\\s*systems|\\bsystems\\b)\b|_line$|-line$|\.t$)",
+    r"((label|line|arrow|text|txt|cursor|camera|light|lamp|empty|slice|plane|grid|box|helper|ref|outline|pointer|pin|axis|widget|system|systems|joints|visceral|lymphoid|organs|movement|general|how to|menu|shortcut|title|icon|cross|overview)|_line$|-line$|\.t$)",
+    re.IGNORECASE,
+)\b|_line$|-line$|\.t$)",
     re.IGNORECASE,
 )
 
@@ -89,7 +91,10 @@ for obj in list(bpy.data.objects):
     if obj not in vl_objs or obj.type != "MESH" or not obj.data or len(obj.data.polygons) < 4:
         continue
     bb = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
-    if SKIP_PATTERNS.search(obj.name) or obj.name.isupper() or abs(sum(v.x for v in bb)/8.0) > 0.62:
+    xs = [v.x for v in bb]; ys = [v.y for v in bb]; zs = [v.z for v in bb]
+    dx, dy, dz = max(xs)-min(xs), max(ys)-min(ys), max(zs)-min(zs)
+    cx = sum(xs) / 8.0
+    if SKIP_PATTERNS.search(obj.name) or obj.name.isupper() or abs(cx) > 0.62 or ((dz < 0.008 or dy < 0.008) and max(dx, dy) > 0.04 and abs(cx) > 0.20):
         continue
     col_path = full_col_path(obj)
     if re.search(r"(label|text|annotation|camera|light|ui|gizmo|movement|general|how to|menu|arrow)", col_path, re.I):
@@ -112,8 +117,8 @@ for obj in list(bpy.data.objects):
     elif "reprod" in cp or "genit" in cp: sys_id = "reproductive"
     elif any(k in cp for k in ("region","skin","integum")): sys_id = "integumentary"
     else:
-        sys_id = next((sid for sid, kws in SYSTEM_RULES if any(k in f"{cp} {nm}" for k in kws)), "skeletal")
-    if sys_id == "integumentary":
+        sys_id = next((sid for sid, kws in SYSTEM_RULES if any(k in f"{cp} {nm}" for k in kws)), "other")
+    if sys_id in ("integumentary", "other"):
         continue
 
     label = clean_name(obj.name)
