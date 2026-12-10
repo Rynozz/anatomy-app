@@ -4,7 +4,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {
   Activity,Bookmark,Brain,ChevronLeft,ChevronRight,Compass,Focus,
   HelpCircle,Home as HomeIcon,Info,Layers3,Pause,RotateCcw,RotateCw,
-  Search,Sparkles,X
+  Search,Sparkles,Volume2,X
 } from 'lucide-react';
 import AnatomyScene from './scene';
 import ZAnatomyScene,{type ZAtlas} from './zscene';
@@ -153,6 +153,8 @@ export default function Home(){
   const [details,setDetails]=useState(false);
   const [fadeOthers,setFadeOthers]=useState(false);
   const [hiddenIds,setHiddenIds]=useState<string[]>([]);
+  const [muscleLayer,setMuscleLayer]=useState(3);
+  const [slicePct,setSlicePct]=useState(100);
   const [query,setQuery]=useState('');
   const [chosen,setChosen]=useState<Concept|null>(null);
   const [activeRegion,setActiveRegion]=useState<string>('full');
@@ -177,8 +179,8 @@ export default function Home(){
     const abort=new AbortController();
     setProgress(0);setError('');setAtlas(null);setChosen(null);setDetails(false);
     setState(initial(sex));
-    (sex==='male'?fetch('/models/zanatomy/manifest.json',{signal:abort.signal}).then(r=>r.ok?r.json():fetch(edition('male').manifest,{signal:abort.signal}).then(r2=>r2.json())):fetch(edition(sex).manifest,{signal:abort.signal}).then(r=>{if(!r.ok)throw new Error(say(language,'catalogueError'));return r.json();}))
-      .then(data=>setAtlas(data as Atlas|ZAtlas))
+    (true?fetch('/models/zanatomy/manifest.json',{signal:abort.signal}).then(r=>r.ok?r.json():fetch(edition('male').manifest,{signal:abort.signal}).then(r2=>r2.json())):fetch(edition(sex).manifest,{signal:abort.signal}).then(r=>{if(!r.ok)throw new Error(say(language,'catalogueError'));return r.json();}))
+      .then(data=>setAtlas({...data,sex} as Atlas|ZAtlas))
       .catch(e=>{if(e.name!=='AbortError')setError(e.message);});
     return()=>abort.abort();
   },[sex,language]);
@@ -312,7 +314,7 @@ export default function Home(){
     setDetails(false);
     setRecentsOpen(false);
     setScreen('viewer');
-    setFadeOthers(false);setHiddenIds([]);setState(s=>({...initial(sex),view:'front',reset:s.reset+1}));
+    setFadeOthers(false);setHiddenIds([]);setMuscleLayer(3);setSlicePct(100);setState(s=>({...initial(sex),view:'front',reset:s.reset+1}));
   };
 
   const startQuizQuestion=()=>{
@@ -360,6 +362,9 @@ export default function Home(){
             atlas={atlas}
             fade={fadeOthers}
             hiddenIds={hiddenIds}
+            female={sex==='female'}
+            muscleLayer={muscleLayer}
+            slicePct={slicePct}
             state={{...state,inspectorOpen:details&&selectedParts.length>0}}
             onSelect={choosePart}
             onProgress={n=>{setProgress(n);if(n===100)setError('');}}
@@ -512,6 +517,7 @@ export default function Home(){
                 />
               </div>
 
+              <div className="tool-block"><div className="tool-row-between"><label>Cross-Section Slice</label><span className="teal-text">{slicePct}%</span></div><input type="range" min={10} max={100} value={slicePct} className="teal-slider" onChange={e=>setSlicePct(Number(e.target.value))}/></div>
               <div className="tool-block">
                 <label>Quick Presets</label>
                 <div className="preset-grid">
@@ -530,6 +536,8 @@ export default function Home(){
               </div>
             </aside>
           )}
+
+          {state.visible.includes('muscular')&&!details&&(<div className='layer-stepper'><button className='layer-step-btn' disabled={muscleLayer>=3} onClick={()=>setMuscleLayer(l=>Math.min(3,l+1))}>+</button><span className='layer-step-lbl'>L{muscleLayer}/3</span><button className='layer-step-btn' disabled={muscleLayer<=1} onClick={()=>setMuscleLayer(l=>Math.max(1,l-1))}>−</button></div>)}
 
           {/* Bottom Scrollable System Bar (matching Complete Anatomy) */}
           <nav className="bottom-sysbar" aria-label="Anatomy Systems">
@@ -564,7 +572,7 @@ export default function Home(){
                     <span className="sys-dot" style={{background:system?.color??'#3CD2C2'}}/>
                     {system?systemName(system.id,language):'Anatomy'}
                   </div>
-                  <h3>{name(chosen.name)}</h3>
+                  <div style={{display:'flex',alignItems:'center',gap:8}}><h3>{name(chosen.name)}</h3><button className='speak-btn' aria-label='Pronounce' onClick={()=>{try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(name(chosen.name));u.rate=0.9;window.speechSynthesis.speak(u);}catch{}}}><Volume2 size={16}/></button></div>
                 </div>
                 <button className="icon-btn sm" onClick={()=>setDetails(false)}><X size={18}/></button>
               </div>

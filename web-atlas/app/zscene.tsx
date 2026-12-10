@@ -6,7 +6,7 @@ import {DRACOLoader} from 'three/examples/jsm/loaders/DRACOLoader.js';
 import {SYSTEMS,type SceneState,type SystemId} from './anatomy';
 
 export interface ZAtlas {
-  sex:'male';
+  sex:'male'|'female';
   engine:'zanatomy';
   systems:{id:SystemId;file:string;count:number}[];
   parts:{id:string;conceptId:string;name:string;system:SystemId}[];
@@ -21,6 +21,9 @@ interface Props {
   onError:(msg:string)=>void;
   fade?:boolean;
   hiddenIds?:string[];
+  female?:boolean;
+  muscleLayer?:number;
+  slicePct?:number;
 }
 
 let entryFadeMat:T.MeshStandardMaterial|null=null;
@@ -45,7 +48,13 @@ function makeFiberMap(){
   return tex;
 }
 
-export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,fade=false,hiddenIds=[]}:Props){
+export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,fade=false,hiddenIds=[],female=false,muscleLayer=3,slicePct=100}:Props){
+  const femaleRef=useRef(female);femaleRef.current=female;
+  const layerRef=useRef(muscleLayer);layerRef.current=muscleLayer;
+  const sliceRef=useRef(slicePct);sliceRef.current=slicePct;
+  const rendererRef=useRef<T.WebGLRenderer|null>(null);
+  const boundsRef=useRef<{minY:number;maxY:number}>({minY:0,maxY:1.8});
+  const clipPlaneRef=useRef(new T.Plane(new T.Vector3(0,-1,0),10));
   const fadeRef=useRef(fade);fadeRef.current=fade;
   const hiddenRef=useRef(hiddenIds);hiddenRef.current=hiddenIds;
   const hostRef=useRef<HTMLDivElement>(null);
@@ -94,7 +103,8 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
       const isSel=selSet.has(id);
       const isHid=hiddenRef.current.includes(id)&&!isSel;
       if(!entryFadeMat)entryFadeMat=new T.MeshStandardMaterial({color:'#8b95a5',transparent:true,opacity:0.16,depthWrite:false,roughness:0.7});
-      entry.mesh.visible=!isHid&&(st.isolate?isSel:(visSet.has(entry.system)||isSel));
+      const layerOk=entry.system!=='muscular'||entry.layer<=layerRef.current||isSel;
+      entry.mesh.visible=!isHid&&layerOk&&(st.isolate?isSel:(visSet.has(entry.system)||isSel));
       entry.mesh.material=isSel&&hi?hi:(fadeRef.current&&selSet.size>0?entryFadeMat:entry.baseMat);
       if(st.explode>0.001){
         entry.mesh.position.copy(entry.homePos).addScaledVector(entry.dir,st.explode*0.45);
@@ -136,7 +146,9 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
           const b=new T.Box3().setFromObject(obj);
           box.union(b);
           const c=b.getCenter(new T.Vector3());
-          meshesRef.current.set(zid,{mesh:obj,system:ud.z_system??sys.id,baseMat:useMat,homePos:obj.position.clone(),dir:c});
+          const nm=ud.z_name??'';
+          const layer=/(trapezius|latissimus|pectoralis major|rectus abdominis|external oblique|deltoid|biceps|triceps|gluteus maximus|rectus femoris|sartorius|gastrocnemius|sternocleidomastoid|frontalis|platysma|epicranius)/i.test(nm)?3:/(serratus|rhomboid|internal oblique|brachialis|vastus|soleus|gluteus medius|teres|hamstring|semitendinosus|semimembranosus|biceps femoris|tibialis|fibularis|extensor|flexor)/i.test(nm)?2:1;
+          meshesRef.current.set(zid,{mesh:obj,system:ud.z_system??sys.id,baseMat:useMat,homePos:obj.position.clone(),dir:c,layer});
         });
         root.add(gltf.scene);
         loadedSysRef.current.add(sys.id);
@@ -144,6 +156,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
           framedRef.current=true;
           const center=box.getCenter(new T.Vector3());
           centerRef.current.copy(center);
+          boundsRef.current={minY:box.min.y,maxY:box.max.y};
           applyView(stateRef.current.view,box);
         }
         const c=centerRef.current;
@@ -169,6 +182,8 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     const el=hostRef.current;
     if(!el)return;
     const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+    rendererRef.current=renderer;
+    renderer.localClippingEnabled=true;
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
     renderer.setClearColor('#0F131A');
     renderer.outputColorSpace=T.SRGBColorSpace;
@@ -253,8 +268,16 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
       state.selected.forEach(id=>{const s=byId.get(id);if(s)needed.add(s);});
     }
     ensureSystemsLoaded([...needed]);
+    if(rootRef.current)rootRef.current.scale.set(female?0.93:1,female?0.96:1,female?0.95:1);
+    if(rendererRef.current){
+      if(slicePct<100){
+        const {minY,maxY}=boundsRef.current;
+        clipPlaneRef.current.constant=minY+(maxY-minY)*(slicePct/100);
+        rendererRef.current.clippingPlanes=[clipPlaneRef.current];
+      }else{rendererRef.current.clippingPlanes=[];}
+    }
     syncVisuals();
-  },[state,atlas,fade,hiddenIds]);
+  },[state,atlas,fade,hiddenIds,female,muscleLayer,slicePct]);
 
   return <div ref={hostRef} className="viewport"/>;
 }

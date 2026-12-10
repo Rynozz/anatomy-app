@@ -103,7 +103,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .sys-dot { width: 8px; height: 8px; border-radius: 999px; }
 .detail-desc { margin: 0; font-size: 13px; line-height: 1.5; color: #CBD5E1; max-height: 92px; overflow-y: auto; }
 .detail-muted { font-size: 11px; color: var(--muted); }
-.detail-btn-row { display: flex; gap: 8px; }
+.detail-btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.detail-btn-row > button { min-width: 0; padding: 9px 10px; font-size: 12px; }
 
 /* Buttons */
 .teal-btn { background: var(--teal); color: #0B1218; font-weight: 600; font-size: 13px; padding: 10px 14px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1; }
@@ -164,3 +165,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .loading-bar i { display: block; height: 100%; background: var(--teal); transition: width 0.2s; }
 
 .scene-layer > div, .scene-layer canvas { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; }
+
+.layer-stepper { position: fixed; right: 12px; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 19; background: rgba(24,28,37,0.92); border: 1px solid var(--border); border-radius: 14px; padding: 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; backdrop-filter: blur(10px); }
+.layer-step-btn { width: 34px; height: 34px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: #F8FAFC; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.layer-step-btn:disabled { opacity: 0.35; }
+.layer-step-lbl { font-size: 10px; font-weight: 600; color: var(--teal); letter-spacing: 0.4px; padding: 2px 0; }
+.speak-btn { width: 32px; height: 32px; border-radius: 999px; background: rgba(60,210,194,0.14); color: var(--teal); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
