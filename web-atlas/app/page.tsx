@@ -151,6 +151,8 @@ export default function Home(){
   const [progress,setProgress]=useState(0);
   const [error,setError]=useState('');
   const [details,setDetails]=useState(false);
+  const [fadeOthers,setFadeOthers]=useState(false);
+  const [hiddenIds,setHiddenIds]=useState<string[]>([]);
   const [query,setQuery]=useState('');
   const [chosen,setChosen]=useState<Concept|null>(null);
   const [activeRegion,setActiveRegion]=useState<string>('full');
@@ -310,7 +312,7 @@ export default function Home(){
     setDetails(false);
     setRecentsOpen(false);
     setScreen('viewer');
-    setState(s=>({...initial(sex),view:'front',reset:s.reset+1}));
+    setFadeOthers(false);setHiddenIds([]);setState(s=>({...initial(sex),view:'front',reset:s.reset+1}));
   };
 
   const startQuizQuestion=()=>{
@@ -356,6 +358,8 @@ export default function Home(){
         {atlas&&('engine' in atlas?(
           <ZAnatomyScene
             atlas={atlas}
+            fade={fadeOthers}
+            hiddenIds={hiddenIds}
             state={{...state,inspectorOpen:details&&selectedParts.length>0}}
             onSelect={choosePart}
             onProgress={n=>{setProgress(n);if(n===100)setError('');}}
@@ -458,7 +462,7 @@ export default function Home(){
             <button className="glass-pill" onClick={()=>{setDetails(false);setToolsOpen(false);setQuizOpen(false);setScreen('home');}}>
               <HomeIcon size={17}/><span>Home</span>
             </button>
-            <div className="viewer-top-right">
+            <div className="viewer-top-right">{hiddenIds.length>0&&<button className="glass-pill teal-text" onClick={()=>setHiddenIds([])}>Unhide ({hiddenIds.length})</button>}
               <button className="glass-pill" onClick={()=>setSearchOpen(true)}><Search size={17}/><span>Search</span></button>
               <button className="glass-icon" onClick={()=>setAboutOpen(true)} aria-label="Info"><Info size={17}/></button>
             </div>
@@ -584,7 +588,7 @@ export default function Home(){
                 <button
                   className="ghost-btn"
                   onClick={()=>{setState(s=>({...s,selected:[],isolate:false}));setDetails(false);}}
-                >Clear</button>
+                >Clear</button><button className={`ghost-btn ${fadeOthers?'teal-text':''}`} onClick={()=>setFadeOthers(f=>!f)}>{fadeOthers?'Unfade':'Fade'}</button><button className="ghost-btn" onClick={()=>{setHiddenIds(h=>[...new Set([...h,...state.selected])]);setState(s=>({...s,selected:[],isolate:false}));setFadeOthers(false);setDetails(false);}}>Hide</button>
               </div>
             </div>
           )}

@@ -79,12 +79,24 @@ for obj in list(bpy.data.objects):
     col_path = full_col_path(obj)
     if re.search(r"(label|text|annotation|camera|light|ui|gizmo|movement|general|how to|menu|arrow)", col_path, re.I):
         continue
-    hay = f"{col_path} {obj.name}".lower()
-    sys_id = "skeletal"
-    for sid, kws in SYSTEM_RULES:
-        if any(k in hay for k in kws):
-            sys_id = sid
-            break
+    cp, nm = col_path.lower(), obj.name.lower()
+    if "muscul" in cp or "muscle" in cp: sys_id = "muscular"
+    elif "skelet" in cp or "bone" in cp: sys_id = "skeletal"
+    elif any(k in cp for k in ("joint","ligament","fascia","bursa","cartilag")): sys_id = "connective"
+    elif "lymph" in cp: sys_id = "lymphatic"
+    elif "brain" in cp or "encephal" in cp: sys_id = "brain"
+    elif "nerv" in cp: sys_id = "nervous"
+    elif "arter" in cp: sys_id = "arterial"
+    elif "vein" in cp or "venous" in cp: sys_id = "venous"
+    elif "cardio" in cp or "heart" in cp: sys_id = "cardiac"
+    elif "respir" in cp: sys_id = "respiratory"
+    elif "digest" in cp: sys_id = "digestive"
+    elif "urinar" in cp or "urogen" in cp: sys_id = "urinary"
+    elif "endocrin" in cp: sys_id = "endocrine"
+    elif "reprod" in cp or "genit" in cp: sys_id = "reproductive"
+    elif any(k in cp for k in ("region","skin","integum")): sys_id = "integumentary"
+    else:
+        sys_id = next((sid for sid, kws in SYSTEM_RULES if any(k in f"{cp} {nm}" for k in kws)), "skeletal")
     if sys_id == "integumentary":
         continue
 

@@ -19,8 +19,11 @@ interface Props {
   onSelect:(id:string)=>void;
   onProgress:(pct:number)=>void;
   onError:(msg:string)=>void;
+  fade?:boolean;
+  hiddenIds?:string[];
 }
 
+let entryFadeMat:T.MeshStandardMaterial|null=null;
 const SYS_COLOR:Record<string,string>={
   ...Object.fromEntries(SYSTEMS.map(s=>[s.id,s.color])),
   skeletal:'#e6decb', borrowed:'#e6decb', connective:'#d5cfc2',
@@ -42,7 +45,9 @@ function makeFiberMap(){
   return tex;
 }
 
-export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError}:Props){
+export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,fade=false,hiddenIds=[]}:Props){
+  const fadeRef=useRef(fade);fadeRef.current=fade;
+  const hiddenRef=useRef(hiddenIds);hiddenRef.current=hiddenIds;
   const hostRef=useRef<HTMLDivElement>(null);
   const stateRef=useRef(state);
   const onSelectRef=useRef(onSelect);
@@ -87,8 +92,10 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError}:
     const selBox=new T.Box3();
     meshesRef.current.forEach((entry:any,id:string)=>{
       const isSel=selSet.has(id);
-      entry.mesh.visible=st.isolate?isSel:(visSet.has(entry.system)||isSel);
-      entry.mesh.material=isSel&&hi?hi:entry.baseMat;
+      const isHid=hiddenRef.current.includes(id)&&!isSel;
+      if(!entryFadeMat)entryFadeMat=new T.MeshStandardMaterial({color:'#8b95a5',transparent:true,opacity:0.16,depthWrite:false,roughness:0.7});
+      entry.mesh.visible=!isHid&&(st.isolate?isSel:(visSet.has(entry.system)||isSel));
+      entry.mesh.material=isSel&&hi?hi:(fadeRef.current&&selSet.size>0?entryFadeMat:entry.baseMat);
       if(st.explode>0.001){
         entry.mesh.position.copy(entry.homePos).addScaledVector(entry.dir,st.explode*0.45);
       }else{
@@ -117,18 +124,19 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError}:
       try{
         const gltf=await loader.loadAsync(sys.file);
         const sysColor=new T.Color(SYS_COLOR[sys.id]??'#dfd8c8');
-        const isM=sys.id==='muscular',isB=sys.id==='skeletal'||sys.id==='connective';const fiber=isM?makeFiberMap():null;const sysMat=new T.MeshStandardMaterial({color:sysColor,roughness:isM?0.42:isB?0.38:0.48,metalness:isM?0.06:0.03,bumpMap:fiber,bumpScale:isM?0.015:0});
+        const isM=sys.id==='muscular',isB=sys.id==='skeletal'||sys.id==='connective';const fiber=isM?makeFiberMap():null;const sysMat=new T.MeshStandardMaterial({color:isM?'#a34338':sysColor,roughness:isM?0.44:isB?0.36:0.48,metalness:isM?0.05:0.03,bumpMap:fiber,bumpScale:isM?0.022:0});const tendonMat=new T.MeshStandardMaterial({color:'#dcd7cc',roughness:0.34,metalness:0.06});
         const box=new T.Box3();
         gltf.scene.traverse(obj=>{
           if(!(obj instanceof T.Mesh))return;
-          const ud=obj.userData as {z_id?:string;z_system?:SystemId};
+          const ud=obj.userData as {z_id?:string;z_name?:string;z_system?:SystemId};
           const zid=ud.z_id;
           if(!zid)return;
-          obj.material=sysMat;
+          const useMat=(isM&&/(tendon|aponeuro|fascia|retinac|sheath|tract|band|linea|ligament)/i.test(ud.z_name??''))?tendonMat:sysMat;
+          obj.material=useMat;
           const b=new T.Box3().setFromObject(obj);
           box.union(b);
           const c=b.getCenter(new T.Vector3());
-          meshesRef.current.set(zid,{mesh:obj,system:ud.z_system??sys.id,baseMat:sysMat,homePos:obj.position.clone(),dir:c});
+          meshesRef.current.set(zid,{mesh:obj,system:ud.z_system??sys.id,baseMat:useMat,homePos:obj.position.clone(),dir:c});
         });
         root.add(gltf.scene);
         loadedSysRef.current.add(sys.id);
@@ -183,7 +191,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError}:
 
     const root=new T.Group();scene.add(root);rootRef.current=root;
     meshesRef.current.clear();loadedSysRef.current.clear();loadingSysRef.current.clear();framedRef.current=false;
-    hiMatRef.current=new T.MeshStandardMaterial({color:'#3CD2C2',emissive:'#134e4a',roughness:0.35,metalness:0.1});
+    hiMatRef.current=new T.MeshStandardMaterial({color:'#ea7a23',emissive:'#7c2d12',roughness:0.35,metalness:0.1});
 
     const draco=new DRACOLoader();
     draco.setDecoderPath('/draco/');
@@ -246,7 +254,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError}:
     }
     ensureSystemsLoaded([...needed]);
     syncVisuals();
-  },[state,atlas]);
+  },[state,atlas,fade,hiddenIds]);
 
   return <div ref={hostRef} className="viewport"/>;
 }
