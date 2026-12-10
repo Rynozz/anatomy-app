@@ -29,19 +29,19 @@
     <dimen name="elevation_3">8dp</dimen>
 
     <!-- Material 3 typography -->
-    <style name="TextAppearance.Material3.Body1">
+    <style name="TextAppearance.Material3.Body1" parent="TextAppearance.Material3.BodyMedium">
         <item name="fontFamily">sans-serif</item>
         <item name="fontWeight">400</item>
         <item name="android:textSize">16sp</item>
     </style>
 
-    <style name="TextAppearance.Material3.Subtitle1">
+    <style name="TextAppearance.Material3.Subtitle1" parent="TextAppearance.Material3.BodySmall">
         <item name="fontFamily">sans-serif</item>
         <item name="fontWeight">500</item>
         <item name="android:textSize">14sp</item>
     </style>
 
-    <style name="TextAppearance.Material3.Button">
+    <style name="TextAppearance.Material3.Button" parent="TextAppearance.Material3.LabelLarge">
         <item name="fontFamily">sans-serif</item>
         <item name="fontWeight">500</item>
         <item name="android:textSize">14sp</item>
