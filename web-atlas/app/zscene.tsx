@@ -27,38 +27,122 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError}:
   const hostRef=useRef<HTMLDivElement>(null);
   const stateRef=useRef(state);
   const onSelectRef=useRef(onSelect);
+  const onProgressRef=useRef(onProgress);
+  const onErrorRef=useRef(onError);
   stateRef.current=state;
   onSelectRef.current=onSelect;
+  onProgressRef.current=onProgress;
+  onErrorRef.current=onError;
 
-  const meshesRef=useRef>(new Map());
+  const meshesRef=useRef(new Map() as any);
+  const loadedSysRef=useRef(new Set<string>());
+  const loadingSysRef=useRef(new Set<string>());
+  const loaderRef=useRef<GLTFLoader|null>(null);
   const rootRef=useRef<T.Group|null>(null);
   const cameraRef=useRef<T.PerspectiveCamera|null>(null);
   const controlsRef=useRef<OrbitControls|null>(null);
   const centerRef=useRef<T.Vector3>(new T.Vector3(0,0.9,0));
-  const radiusRef=useRef<number>(1.0);
-  const lastResetRef=useRef<number>(-1);
+  const framedRef=useRef(false);
+  const lastResetRef=useRef(-1);
+  const hiMatRef=useRef<T.MeshStandardMaterial|null>(null);
 
   const applyView=(view:SceneState['view'],targetBox?:T.Box3)=>{
     const cam=cameraRef.current,ctrl=controlsRef.current;
     if(!cam||!ctrl)return;
     const c=targetBox?targetBox.getCenter(new T.Vector3()):centerRef.current.clone();
     const s=targetBox?targetBox.getSize(new T.Vector3()):new T.Vector3(0.6,1.8,0.4);
-    const maxDim=Math.max(s.x,s.y,s.z,0.12);
-    const dist=maxDim*1.85;
+    const dist=Math.max(s.x,s.y,s.z,0.12)*1.85;
     ctrl.target.copy(c);
     if(view==='back')cam.position.set(c.x,c.y,c.z-dist);
     else if(view==='side')cam.position.set(c.x+dist,c.y,c.z);
     else if(view==='front')cam.position.set(c.x,c.y,c.z+dist);
-    else cam.position.set(c.x+dist*0.42,c.y+dist*0.1,c.z+dist*0.92);
+    else cam.position.set(c.x+dist*0.38,c.y+dist*0.08,c.z+dist*0.92);
     ctrl.update();
+  };
+
+  const syncVisuals=()=>{
+    const st=stateRef.current;
+    const selSet=new Set(st.selected);
+    const visSet=new Set(st.visible);
+    const hi=hiMatRef.current;
+    const selBox=new T.Box3();
+    meshesRef.current.forEach((entry:any,id:string)=>{
+      const isSel=selSet.has(id);
+      entry.mesh.visible=st.isolate?isSel:(visSet.has(entry.system)||isSel);
+      entry.mesh.material=isSel&&hi?hi:entry.baseMat;
+      if(st.explode>0.001){
+        entry.mesh.position.copy(entry.homePos).addScaledVector(entry.dir,st.explode*0.45);
+      }else{
+        entry.mesh.position.copy(entry.homePos);
+      }
+      if(isSel&&st.isolate)selBox.union(new T.Box3().setFromObject(entry.mesh));
+    });
+    if(st.isolate&&!selBox.isEmpty()){
+      applyView(st.view,selBox);
+    }else if(st.reset!==lastResetRef.current){
+      lastResetRef.current=st.reset;
+      if(rootRef.current)rootRef.current.rotation.y=0;
+      applyView(st.view);
+    }
+  };
+
+  const ensureSystemsLoaded=async(neededIds:SystemId[])=>{
+    const loader=loaderRef.current,root=rootRef.current;
+    if(!loader||!root)return;
+    const toLoad=atlas.systems.filter(s=>neededIds.includes(s.id)&&!loadedSysRef.current.has(s.id)&&!loadingSysRef.current.has(s.id));
+    if(toLoad.length===0){onProgressRef.current(100);syncVisuals();return;}
+    onProgressRef.current(15);
+    let done=0;
+    for(const sys of toLoad){
+      loadingSysRef.current.add(sys.id);
+      try{
+        const gltf=await loader.loadAsync(sys.file);
+        const sysColor=new T.Color(SYS_COLOR[sys.id]??'#dfd8c8');
+        const sysMat=new T.MeshStandardMaterial({color:sysColor,roughness:0.52,metalness:0.04});
+        const box=new T.Box3();
+        gltf.scene.traverse(obj=>{
+          if(!(obj instanceof T.Mesh))return;
+          const ud=obj.userData as {z_id?:string;z_system?:SystemId};
+          const zid=ud.z_id;
+          if(!zid)return;
+          obj.material=sysMat;
+          const b=new T.Box3().setFromObject(obj);
+          box.union(b);
+          const c=b.getCenter(new T.Vector3());
+          meshesRef.current.set(zid,{mesh:obj,system:ud.z_system??sys.id,baseMat:sysMat,homePos:obj.position.clone(),dir:c});
+        });
+        root.add(gltf.scene);
+        loadedSysRef.current.add(sys.id);
+        if(!framedRef.current&&!box.isEmpty()){
+          framedRef.current=true;
+          const center=box.getCenter(new T.Vector3());
+          centerRef.current.copy(center);
+          applyView(stateRef.current.view,box);
+        }
+        const c=centerRef.current;
+        meshesRef.current.forEach((e:any)=>{
+          if(!e.normed){
+            e.dir.sub(c);
+            if(e.dir.lengthSq()<1e-5)e.dir.set(0,1,0);else e.dir.normalize();
+            e.normed=true;
+          }
+        });
+      }catch(err){
+        onErrorRef.current(`Failed loading ${sys.id}: ${String(err)}`);
+      }finally{
+        loadingSysRef.current.delete(sys.id);
+      }
+      done++;
+      onProgressRef.current(Math.round((done/toLoad.length)*100));
+      syncVisuals();
+    }
   };
 
   useEffect(()=>{
     const el=hostRef.current;
     if(!el)return;
-    let disposed=false;
     const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
     renderer.setClearColor('#0F131A');
     renderer.outputColorSpace=T.SRGBColorSpace;
     renderer.toneMapping=T.ACESFilmicToneMapping;
@@ -68,33 +152,30 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError}:
     el.appendChild(renderer.domElement);
 
     const scene=new T.Scene();
-    scene.add(new T.HemisphereLight(0xffffff,0x2a3342,1.15));
+    scene.add(new T.HemisphereLight(0xffffff,0x2a3342,1.2));
     const key=new T.DirectionalLight(0xfffaf4,2.1);key.position.set(2,4,3);scene.add(key);
-    const rim=new T.DirectionalLight(0x7dd3fc,0.85);rim.position.set(-3,2,-3);scene.add(rim);
+    const rim=new T.DirectionalLight(0x7dd3fc,0.8);rim.position.set(-3,2,-3);scene.add(rim);
 
     const camera=new T.PerspectiveCamera(36,(el.clientWidth||window.innerWidth)/(el.clientHeight||window.innerHeight),0.02,40);
     cameraRef.current=camera;
     const controls=new OrbitControls(camera,renderer.domElement);
-    controls.enableDamping=true;
-    controls.dampingFactor=0.07;
-    controls.minDistance=0.12;
-    controls.maxDistance=8;
+    controls.enableDamping=true;controls.dampingFactor=0.07;controls.minDistance=0.12;controls.maxDistance=8;
     controlsRef.current=controls;
 
-    const root=new T.Group();
-    scene.add(root);
-    rootRef.current=root;
-    meshesRef.current.clear();
+    const root=new T.Group();scene.add(root);rootRef.current=root;
+    meshesRef.current.clear();loadedSysRef.current.clear();loadingSysRef.current.clear();framedRef.current=false;
+    hiMatRef.current=new T.MeshStandardMaterial({color:'#3CD2C2',emissive:'#134e4a',roughness:0.35,metalness:0.1});
 
     const draco=new DRACOLoader();
     draco.setDecoderPath('/draco/');
+    draco.setDecoderConfig({type:'js'});
+    draco.setWorkerLimit(1);
     const loader=new GLTFLoader();
     loader.setDRACOLoader(draco);
+    loaderRef.current=loader;
 
-    const raycaster=new T.Raycaster();
-    const pointer=new T.Vector2();
+    const raycaster=new T.Raycaster(),pointer=new T.Vector2();
     let downX=0,downY=0,downT=0;
-
     const onDown=(e:PointerEvent)=>{downX=e.clientX;downY=e.clientY;downT=Date.now();};
     const onUp=(e:PointerEvent)=>{
       if(Math.hypot(e.clientX-downX,e.clientY-downY)>9||Date.now()-downT>450)return;
@@ -102,9 +183,9 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError}:
       pointer.x=((e.clientX-rect.left)/rect.width)*2-1;
       pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;
       raycaster.setFromCamera(pointer,camera);
-      const visibleMeshes:T.Object3D[]=[];
-      meshesRef.current.forEach(entry=>{if(entry.mesh.visible)visibleMeshes.push(entry.mesh);});
-      const hits=raycaster.intersectObjects(visibleMeshes,false);
+      const vis:T.Object3D[]=[];
+      meshesRef.current.forEach((e:any)=>{if(e.mesh.visible)vis.push(e.mesh);});
+      const hits=raycaster.intersectObjects(vis,false);
       if(hits.length>0){
         const zid=(hits[0].object.userData as {z_id?:string}).z_id;
         if(zid)onSelectRef.current(zid);
@@ -119,79 +200,6 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError}:
     };
     const ro=new ResizeObserver(resize);ro.observe(el);
 
-    const loadAll=async()=>{
-      let loaded=0;
-      const total=Math.max(1,atlas.systems.length);
-      const fullBox=new T.Box3();
-      for(const sys of atlas.systems){
-        if(disposed)return;
-        try{
-          const gltf=await loader.loadAsync(sys.file);
-          if(disposed)return;
-          const sysColor=new T.Color(SYS_COLOR[sys.id]??'#dfd8c8');
-          gltf.scene.traverse(obj=>{
-            if(!(obj instanceof T.Mesh))return;
-            const ud=obj.userData as {z_id?:string;z_system?:SystemId};
-            const zid=ud.z_id;
-            if(!zid)return;
-            const mat=Array.isArray(obj.material)?obj.material[0]:obj.material;
-            const baseMat=mat&&'color' in mat
-              ?mat.clone()
-              :new T.MeshStandardMaterial({color:sysColor,roughness:0.55,metalness:0.05});
-            obj.material=baseMat;
-            const box=new T.Box3().setFromObject(obj);
-            fullBox.union(box);
-            const c=box.getCenter(new T.Vector3());
-            meshesRef.current.set(zid,{
-              mesh:obj,
-              system:ud.z_system??sys.id,
-              baseMat,
-              homePos:obj.position.clone(),
-              dir:c.clone()
-            });
-          });
-          root.add(gltf.scene);
-        }catch(err){
-          console.warn('Failed system GLB',sys.id,err);
-        }
-        loaded++;
-        onProgress(Math.round((loaded/total)*100));
-      }
-      if(!fullBox.isEmpty()){
-        const c=fullBox.getCenter(new T.Vector3());
-        const s=fullBox.getSize(new T.Vector3());
-        centerRef.current.copy(c);
-        radiusRef.current=Math.max(s.x,s.y,s.z)*0.5;
-        meshesRef.current.forEach(entry=>{
-          entry.dir.sub(c);
-          if(entry.dir.lengthSq()<1e-5)entry.dir.set(0,1,0);
-          else entry.dir.normalize();
-        });
-        applyView(stateRef.current.view);
-      }
-      syncVisuals();
-    };
-
-    const highlightMat=new T.MeshStandardMaterial({color:'#3CD2C2',emissive:'#134e4a',roughness:0.35,metalness:0.1});
-
-    const syncVisuals=()=>{
-      const st=stateRef.current;
-      const selSet=new Set(st.selected);
-      const visSet=new Set(st.visible);
-      meshesRef.current.forEach((entry,id)=>{
-        const isSel=selSet.has(id);
-        entry.mesh.visible=st.isolate?isSel:(visSet.has(entry.system)||isSel);
-        entry.mesh.material=isSel?highlightMat:entry.baseMat;
-        if(st.explode>0.001){
-          entry.mesh.position.copy(entry.homePos).addScaledVector(entry.dir,st.explode*0.45);
-        }else{
-          entry.mesh.position.copy(entry.homePos);
-        }
-      });
-    };
-
-    loadAll().catch(e=>onError(String(e)));
-
     let raf=0;
     const tick=()=>{
       raf=requestAnimationFrame(tick);
@@ -201,43 +209,25 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError}:
     };
     tick();
 
+    ensureSystemsLoaded(stateRef.current.visible);
+
     return()=>{
-      disposed=true;
-      cancelAnimationFrame(raf);
-      ro.disconnect();
+      cancelAnimationFrame(raf);ro.disconnect();
       renderer.domElement.removeEventListener('pointerdown',onDown);
       renderer.domElement.removeEventListener('pointerup',onUp);
-      draco.dispose();
-      renderer.dispose();
+      draco.dispose();renderer.dispose();
     };
   },[atlas]);
 
   useEffect(()=>{
-    const selSet=new Set(state.selected);
-    const visSet=new Set(state.visible);
-    const highlightMat=new T.MeshStandardMaterial({color:'#3CD2C2',emissive:'#134e4a',roughness:0.35,metalness:0.1});
-    const selBox=new T.Box3();
-    meshesRef.current.forEach((entry,id)=>{
-      const isSel=selSet.has(id);
-      entry.mesh.visible=state.isolate?isSel:(visSet.has(entry.system)||isSel);
-      entry.mesh.material=isSel?highlightMat:entry.baseMat;
-      if(state.explode>0.001){
-        entry.mesh.position.copy(entry.homePos).addScaledVector(entry.dir,state.explode*0.45);
-      }else{
-        entry.mesh.position.copy(entry.homePos);
-      }
-      if(isSel&&state.isolate){
-        selBox.union(new T.Box3().setFromObject(entry.mesh));
-      }
-    });
-    if(state.isolate&&!selBox.isEmpty()){
-      applyView(state.view,selBox);
-    }else if(state.reset!==lastResetRef.current){
-      lastResetRef.current=state.reset;
-      if(rootRef.current)rootRef.current.rotation.y=0;
-      applyView(state.view);
+    const needed=new Set<SystemId>(state.visible);
+    if(state.selected.length>0){
+      const byId=new Map(atlas.parts.map(p=>[p.id,p.system]));
+      state.selected.forEach(id=>{const s=byId.get(id);if(s)needed.add(s);});
     }
-  },[state]);
+    ensureSystemsLoaded([...needed]);
+    syncVisuals();
+  },[state,atlas]);
 
   return <div ref={hostRef} className="viewport"/>;
 }

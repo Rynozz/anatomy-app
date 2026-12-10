@@ -15,7 +15,7 @@ import {
 import {direction,fold,say,type Language} from './i18n';
 
 const initial=(sex:Sex):SceneState=>({
-  explode:0,visible:defaultVisible(sex),selected:[],isolate:false,view:'three-quarter',rotate:false,reset:0
+  explode:0,visible:['skeletal','borrowed'],selected:[],isolate:false,view:'three-quarter',rotate:false,reset:0
 });
 
 type Screen='home'|'viewer';
@@ -270,7 +270,7 @@ export default function Home(){
     setScreen('viewer');
     setDetails(false);
     const act:PendingAction=card.id==='full'
-      ?{systems:defaultVisible(targetSex),view:'front',isolate:false}
+      ?{systems:['skeletal','borrowed'],view:'front',isolate:false}
       :{keywords:card.keywords,view:card.view??'front',isolate:true};
     if(targetSex!==sex){
       setSex(targetSex);
