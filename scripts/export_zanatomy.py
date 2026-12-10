@@ -6,7 +6,7 @@ OUT_DIR = Path(os.environ.get("ZANATOMY_OUT", "web-atlas/public/models/zanatomy"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 SYSTEM_RULES = [
-    ("brain", ["brain", "encephal", "cerebr", "cerebell", "diencephal", "telencephal", "brainstem", "mening", "ventricl"]),
+    ("brain", ["brain", "encephal", "cerebr", "cerebell", "diencephal", "telencephal", "brainstem", "ventricl"]),
     ("cardiac", ["heart", "cardiac", "pericard", "coronar", "myocard", "atrium", "ventricle"]),
     ("arterial", ["arter", "aort", "carotid", "subclavian", "iliac artery", "femoral artery"]),
     ("venous", ["vein", "venous", "vena cava", "jugular", "portal", "sinus"]),
@@ -18,14 +18,14 @@ SYSTEM_RULES = [
     ("endocrine", ["endocrin", "thyroid", "adrenal", "suprarenal", "pituitary", "pineal"]),
     ("reproductive", ["reproduct", "genital", "testis", "prostate", "epididym", "seminal", "penis", "scrot"]),
     ("sensory", ["eye", "ear", "cochlea", "retina", "optic", "olfact", "sclera", "cornea", "lens", "tympan", "ossicle"]),
-    ("connective", ["joint", "ligament", "cartilag", "capsule", "bursa", "fascia", "tendon", "aponeuro", "menisc", "disc", "disk", "symphys", "membrane", "retinac"]),
+    ("connective", ["joint", "ligament", "cartilag", "capsule", "bursa", "fascia", "mening", "dura", "arachnoid", "falx", "tentorium", "tendon", "aponeuro", "menisc", "disc", "disk", "symphys", "membrane", "retinac"]),
     ("muscular", ["muscular", "myolog", "vastus", "sartorius", "gracilis", "brachialis", "psoas", "iliacus", "serratus", "rhomboid", "teres", "tibialis", "fibularis", "peroneus", "pronator", "supinator", "muscl", "muscul", "bicep", "tricep", "deltoid", "pectoral", "glute", "quadricep", "hamstring", "gastrocnem", "soleus", "trapezius", "latissimus", "rectus", "oblique", "masseter", "temporalis", "flexor", "extensor", "adductor", "abductor", "rotator"]),
     ("skeletal", ["skelet", "bone", "skull", "cranium", "vertebra", "rib", "sternum", "pelvi", "femur", "tibia", "fibula", "humerus", "radius", "ulna", "scapula", "clavicle", "patella", "carpal", "tarsal", "phalan", "sacrum", "coccyx", "mandible", "maxilla", "os ", "ossa"]),
     ("integumentary", ["skin", "integument", "hair", "nail", "region", "body surface"]),
 ]
 
 SKIP_PATTERNS = re.compile(
-    r"(\b(label|line|arrow|text|txt|cursor|camera|light|lamp|empty|slice|plane|grid|box|helper|ref|outline|pointer|pin|axis|widget|system|movement|general|how to|menu|shortcut|title|icon|cross)\b|_line$|-line$|\.t$)",
+    r"(\b(label|line|arrow|text|txt|cursor|camera|light|lamp|empty|slice|plane|grid|box|helper|ref|outline|pointer|pin|axis|widget|system|movement|general|how to|menu|shortcut|title|icon|cross|visceral\\s*systems|\\bsystems\\b)\b|_line$|-line$|\.t$)",
     re.IGNORECASE,
 )
 

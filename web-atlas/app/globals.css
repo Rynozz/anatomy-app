@@ -9,7 +9,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body, #root { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: "Elsevier Sans", "National 2", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
+html, body, #root { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
 
 .atlas-shell { position: relative; width: 100%; height: 100%; background: var(--bg); overflow: hidden; }
@@ -175,3 +175,10 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .layer-step-btn.active { border-color: var(--teal); color: var(--teal); background: rgba(60,210,194,0.16); }
 .about-hero { display: flex; align-items: center; gap: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
 .about-logo { width: 54px; height: 54px; border-radius: 14px; background: #000000; border: 1px solid var(--teal); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+.about-ver-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(60,210,194,0.14); border: 1px solid rgba(60,210,194,0.35); color: #3CD2C2; font-size: 11px; font-weight: 600; margin-top: 6px; }
+.about-stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.about-stat { background: #0E1014; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px; }
+.about-stat strong { display: block; font-size: 16px; color: #F8FAFC; font-weight: 700; }
+.about-stat span { font-size: 11px; color: #94A3B8; }
+.about-update-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 10px; padding: 11px 14px; border-radius: 10px; background: #3CD2C2; color: #050709; font-weight: 700; font-size: 13px; text-decoration: none; }

@@ -1,3 +1,7 @@
+import '@fontsource/plus-jakarta-sans/400.css';
+import '@fontsource/plus-jakarta-sans/500.css';
+import '@fontsource/plus-jakarta-sans/600.css';
+import '@fontsource/plus-jakarta-sans/700.css';
 import {flushSync} from 'react-dom';
 import {registerAtlasTools} from './agent-tools';
 import {useEffect,useMemo,useRef,useState} from 'react';
@@ -304,7 +308,7 @@ export default function Home(){
       let next=active
         ?s.visible.filter(v=>!ids.includes(v))
         :[...new Set([...s.visible,...ids])];
-      if(!active&&item.id==='brain'){next=next.filter(v=>v!=='skeletal'&&v!=='muscular'&&v!=='connective');}
+      if(!active&&item.id==='brain'){next=next.filter(v=>v!=='muscular'&&v!=='connective');}
       return{...s,visible:next,isolate:false};
     });
   };
@@ -806,17 +810,25 @@ export default function Home(){
                 <svg viewBox="0 0 64 64" width="38" height="38"><circle cx="32" cy="14" r="7" fill="none" stroke="#3CD2C2" strokeWidth="2.8"/><path d="M32 21v28M18 28c8-3 20-3 28 0M19 35c8-3 18-3 26 0M21 42c6-2 16-2 22 0" stroke="#3CD2C2" strokeWidth="2.6" strokeLinecap="round" fill="none"/></svg>
               </div>
               <div>
-                <h3 style={{margin:0,fontSize:'18px',color:'#F8FAFC'}}>Atlas 3D</h3>
-                <span className="teal-text" style={{fontSize:'12px',fontWeight:600}}>Created &amp; Built by Rohan Dey</span>
+                <h3 style={{margin:0,fontSize:'20px',fontWeight:700,color:'#F8FAFC'}}>Atlas 3D</h3>
+                <div style={{fontSize:'12px',color:'#94A3B8',marginTop:2}}>Clinical 3D Human Anatomy</div>
+                <span className="about-ver-pill">APK v1.1.0 · Build 2 · Offline</span>
               </div>
             </div>
-            <div className="about-card">
-              <strong>Developer Credit</strong>
-              <p>Designed and built by <strong>Rohan Dey</strong> as a fast, 100% offline 3D human anatomy learning app for Android.</p>
+            <div className="about-stats-grid">
+              <div className="about-stat"><strong>2,595+</strong><span>3D Structures</span></div>
+              <div className="about-stat"><strong>15 Systems</strong><span>Male &amp; Female</span></div>
+              <div className="about-stat"><strong>100% Offline</strong><span>On-Device GLB</span></div>
+              <div className="about-stat"><strong>Native TTS</strong><span>Voice Pronunciation</span></div>
             </div>
             <div className="about-card">
-              <strong>3D Anatomical Model</strong>
-              <p>Z-Anatomy Male &amp; Female-Proportioned Reference · 2,595+ interactive structures across 15 body systems with striated muscle fibers, tendons, layer peeling, and cross-section slicing.</p>
+              <strong>Developer &amp; Architecture</strong>
+              <p>Designed and engineered by <span className="teal-text" style={{fontWeight:600}}>Rohan Dey</span> using Three.js, React, Z-Anatomy, and native Android WebView + TextToSpeech.</p>
+            </div>
+            <div className="about-card">
+              <strong>Direct APK Updates</strong>
+              <p className="muted">Download the latest builds and release notes directly from the official repository.</p>
+              <a className="about-update-btn" href="https://github.com/Rynozz/anatomy-app/releases" target="_blank" rel="noopener noreferrer">Check for Updates ↗</a>
             </div>
             <div className="about-card">
               <strong>Touch Controls</strong>
@@ -824,7 +836,7 @@ export default function Home(){
             </div>
             <div className="about-card">
               <strong>Open-Source Attribution</strong>
-              <p className="muted">3D anatomy geometry derived from Z-Anatomy (CC BY-SA 4.0) &amp; BodyParts3D (DBCLS, CC BY-SA 2.1 JP / CC BY 4.0). Built with Three.js &amp; React.</p>
+              <p className="muted">Anatomy geometry derived from Z-Anatomy (CC BY-SA 4.0) &amp; BodyParts3D (DBCLS, CC BY-SA 2.1 JP / CC BY 4.0).</p>
             </div>
           </div>
         </div>

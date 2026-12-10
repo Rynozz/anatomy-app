@@ -98,13 +98,15 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     const selSet=new Set(st.selected);
     const visSet=new Set(st.visible);
     const hi=hiMatRef.current;
+    const brainOn=visSet.has('brain');
+    const skullCapIds=new Set(atlas.parts.filter(p=>p.system==='skeletal'&&/\b(frontal|parietal|occipital|temporal|calvaria)\b/i.test(p.name)).map(p=>p.id));
     const selBox=new T.Box3();
     meshesRef.current.forEach((entry:any,id:string)=>{
       const isSel=selSet.has(id);
       const isHid=hiddenRef.current.includes(id)&&!isSel;
       if(!entryFadeMat)entryFadeMat=new T.MeshStandardMaterial({color:'#8b95a5',transparent:true,opacity:0.16,depthWrite:false,roughness:0.7});
       const layerOk=entry.system!=='muscular'||entry.layer<=layerRef.current||isSel;
-      entry.mesh.visible=!isHid&&layerOk&&(st.isolate?isSel:(visSet.has(entry.system)||isSel));
+      const skullOpen=brainOn&&skullCapIds.has(id);entry.mesh.visible=!isHid&&!skullOpen&&layerOk&&(st.isolate?isSel:(visSet.has(entry.system)||isSel));
       entry.mesh.material=isSel&&hi?hi:(fadeRef.current&&selSet.size>0?entryFadeMat:entry.baseMat);
       if(st.explode>0.001){
         entry.mesh.position.copy(entry.homePos).addScaledVector(entry.dir,st.explode*0.75);

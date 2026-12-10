@@ -2,6 +2,7 @@ package com.example.anatomyapp
 
 import android.annotation.SuppressLint
 import android.graphics.Color
+import android.content.Intent
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.webkit.JavascriptInterface
@@ -117,6 +118,14 @@ class MainActivity : AppCompatActivity() {
             }
             addJavascriptInterface(TtsBridge(), "AndroidTTS")
             webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    val u = request.url.toString()
+                    if (u.startsWith("https://github.com")) {
+                        startActivity(Intent(Intent.ACTION_VIEW, request.url))
+                        return true
+                    }
+                    return false
+                }
                 override fun shouldInterceptRequest(
                     view: WebView,
                     request: WebResourceRequest
