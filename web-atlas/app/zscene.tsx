@@ -122,6 +122,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
         entry.mesh.position.copy(entry.homePos).addScaledVector(entry.dir,st.explode*0.75);
       }else{
         entry.mesh.position.copy(entry.homePos);
+        if(skullLift)entry.mesh.position.add(new T.Vector3(0,0.18,-0.10));
       }
       if(isSel&&st.isolate)selBox.union(new T.Box3().setFromObject(entry.mesh));
     });
