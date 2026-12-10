@@ -26,6 +26,7 @@ jobs:
           rm -rf "$GITHUB_WORKSPACE/src/main/assets/viewer"
           mkdir -p "$GITHUB_WORKSPACE/src/main/assets/viewer"
           cp -r /tmp/human-atlas/dist/. "$GITHUB_WORKSPACE/src/main/assets/viewer/"
+          find "$GITHUB_WORKSPACE/src/main/assets/viewer" -type f \( -name "*.gz" -o -name "*.br" \) -delete
           ls -la "$GITHUB_WORKSPACE/src/main/assets/viewer/"
 
       - name: Set up JDK 17
