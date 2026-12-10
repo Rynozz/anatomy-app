@@ -1,4 +1,4 @@
-import bpy, json, os, re, sys
+import bpy, json, os, re
 from pathlib import Path
 
 OUT_DIR = Path(os.environ.get("ZANATOMY_OUT", "web-atlas/public/models/zanatomy"))
@@ -15,7 +15,7 @@ SYSTEM_RULES = [
     ("digestive", ["digest", "stomach", "liver", "intestin", "colon", "esophag", "pancrea", "gallbladder", "oral", "tooth", "teeth", "tongue", "periton", "rectum", "duoden"]),
     ("urinary", ["urinar", "kidney", "renal", "ureter", "bladder", "urethra"]),
     ("endocrine", ["endocrin", "thyroid", "adrenal", "suprarenal", "pituitary", "pineal"]),
-    ("reproductive", ["reproduct", "genital", "testis", "prostate", "epididym", "seminal", "penis", "scrot", "uterus", "ovary"]),
+    ("reproductive", ["reproduct", "genital", "testis", "prostate", "epididym", "seminal", "penis", "scrot"]),
     ("sensory", ["eye", "ear", "cochlea", "retina", "optic", "olfact", "sclera", "cornea", "lens", "tympan", "ossicle"]),
     ("connective", ["joint", "ligament", "cartilag", "capsule", "bursa", "fascia", "tendon", "aponeuro", "menisc", "disc", "disk", "symphys", "membrane", "retinac"]),
     ("muscular", ["muscl", "muscul", "bicep", "tricep", "deltoid", "pectoral", "glute", "quadricep", "hamstring", "gastrocnem", "soleus", "trapezius", "latissimus", "rectus", "oblique", "masseter", "temporalis", "flexor", "extensor", "adductor", "abductor", "rotator"]),
@@ -37,29 +37,15 @@ def clean_name(raw: str) -> str:
     elif re.search(r"(\.r|_r| right)$", n, re.I):
         side = " (Right)"
         n = re.sub(r"(\.r|_r| right)$", "", n, flags=re.I).strip()
-    n = n.replace("_", " ").replace("-", " ").strip()
-    n = re.sub(r"\s+", " ", n)
+    n = re.sub(r"\s+", " ", n.replace("_", " ").replace("-", " ")).strip()
     return (n[:1].upper() + n[1:] if n else "Structure") + side
 
-def get_collection_path(obj):
-    paths = []
-    for col in obj.users_collection:
-        paths.append(col.name)
-    return " / ".join(paths)
-
-def classify(obj, col_path: str) -> str:
-    hay = f"{col_path} {obj.name}".lower()
-    for sys_id, kws in SYSTEM_RULES:
-        if any(k in hay for k in kws):
-            return sys_id
-    return "skeletal"
-
-# Unhide everything so Blender can evaluate & export
 def unexclude(lc):
     lc.exclude = False
     lc.hide_viewport = False
     for ch in lc.children:
         unexclude(ch)
+
 unexclude(bpy.context.view_layer.layer_collection)
 for col in bpy.data.collections:
     col.hide_viewport = False
@@ -69,32 +55,30 @@ for obj in bpy.data.objects:
     obj.hide_render = False
     obj.hide_set(False)
 
+vl_objs = set(bpy.context.view_layer.objects)
 buckets = {}
 parts_manifest = []
 concepts_map = {}
 
-vl_objs = set(bpy.context.view_layer.objects)
 for obj in list(bpy.data.objects):
-    if obj not in vl_objs:
-        continue
-    if obj.type != "MESH" or not obj.data or len(obj.data.polygons) < 4:
+    if obj not in vl_objs or obj.type != "MESH" or not obj.data or len(obj.data.polygons) < 4:
         continue
     if SKIP_PATTERNS.search(obj.name):
         continue
-    col_path = get_collection_path(obj)
+    col_path = " / ".join(c.name for c in obj.users_collection)
     if re.search(r"(label|text|annotation|camera|light|ui|gizmo)", col_path, re.I):
         continue
+    hay = f"{col_path} {obj.name}".lower()
+    sys_id = "skeletal"
+    for sid, kws in SYSTEM_RULES:
+        if any(k in hay for k in kws):
+            sys_id = sid
+            break
+    if sys_id == "integumentary":
+        continue
 
-    sys_id = classify(obj, col_path)
     label = clean_name(obj.name)
     part_id = f"z_{len(parts_manifest)}"
-
-    # Decimate heavy meshes for smooth Android WebGL performance
-    poly_count = len(obj.data.polygons)
-    if poly_count > 900:
-        mod = obj.modifiers.new(name="MobileDecimate", type="DECIMATE")
-        mod.ratio = max(0.14, min(0.45, 650.0 / poly_count))
-
     obj["z_id"] = part_id
     obj["z_name"] = label
     obj["z_system"] = sys_id
@@ -107,27 +91,30 @@ for obj in list(bpy.data.objects):
 
 exported_systems = []
 for sys_id, objs in sorted(buckets.items()):
-    if not objs:
+    valid = [o for o in objs if o.name in bpy.context.view_layer.objects]
+    if not valid:
         continue
     bpy.ops.object.select_all(action="DESELECT")
-    for o in objs:
+    for o in valid:
         o.select_set(True)
-    bpy.context.view_layer.objects.active = objs[0]
+    bpy.context.view_layer.objects.active = valid[0]
     glb_path = OUT_DIR / f"{sys_id}.glb"
     bpy.ops.export_scene.gltf(
         filepath=str(glb_path),
         export_format="GLB",
         use_selection=True,
         export_yup=True,
-        export_apply=True,
+        export_apply=False,
         export_extras=True,
         export_materials="NONE",
         export_draco_mesh_compression_enable=True,
         export_draco_mesh_compression_level=6,
     )
     size_mb = glb_path.stat().st_size / (1024 * 1024)
-    print(f"Exported {sys_id}.glb: {len(objs)} meshes ({size_mb:.2f} MB)")
-    exported_systems.append({"id": sys_id, "file": f"/models/zanatomy/{sys_id}.glb", "count": len(objs)})
+    print(f"Exported {sys_id}.glb: {len(valid)} meshes ({size_mb:.2f} MB)", flush=True)
+    exported_systems.append({"id": sys_id, "file": f"/models/zanatomy/{sys_id}.glb", "count": len(valid)})
+    for o in valid:
+        bpy.data.objects.remove(o, do_unlink=True)
 
 manifest = {
     "sex": "male",
@@ -137,4 +124,4 @@ manifest = {
     "concepts": list(concepts_map.values()),
 }
 (OUT_DIR / "manifest.json").write_text(json.dumps(manifest))
-print(f"Done: {len(parts_manifest)} structures across {len(exported_systems)} systems")
+print(f"Done: {len(parts_manifest)} structures across {len(exported_systems)} systems", flush=True)
