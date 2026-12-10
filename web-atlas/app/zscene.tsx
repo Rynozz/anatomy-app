@@ -80,6 +80,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
   const framedRef=useRef(false);
   const lastResetRef=useRef(-1);
   const lastFocusKeyRef=useRef('');
+  const singleSysRef=useRef('');
   const hiMatRef=useRef<T.MeshStandardMaterial|null>(null);
 
   const applyView=(view:SceneState['view'],targetBox?:T.Box3)=>{
@@ -105,8 +106,10 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     const fSet=fList.length>0?new Set(fList):null;
     const fKey=fList.length>0?`${fList.length}:${fList[0]}`:'';
     const focusBox=new T.Box3();
+    const singleSys=(!fSet&&visSet.size===1&&(visSet.has('brain')||visSet.has('cardiac')))?Array.from(visSet)[0]:'';
+    const singleBox=new T.Box3();
     const brainOn=visSet.has('brain');
-    const skullCapIds=new Set(atlas.parts.filter(p=>p.system==='skeletal'&&/\b(frontal|parietal|occipital|temporal|calvaria)\b/i.test(p.name)).map(p=>p.id));
+    const skullCapIds=new Set(atlas.parts.filter(p=>p.system==='skeletal'&&/\b(frontal|frontale|parietal|parietale|occipital|occipitale|temporal|temporale|calvaria)\b/i.test(p.name)).map(p=>p.id));
     const selBox=new T.Box3();
     meshesRef.current.forEach((entry:any,id:string)=>{
       const isSel=selSet.has(id);
