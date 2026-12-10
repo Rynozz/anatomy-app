@@ -27,8 +27,6 @@ SYSTEM_RULES = [
 SKIP_PATTERNS = re.compile(
     r"((label|line|arrow|text|txt|cursor|camera|light|lamp|empty|slice|plane|grid|box|helper|ref|outline|pointer|pin|axis|widget|system|systems|joints|visceral|lymphoid|organs|movement|general|how to|menu|shortcut|title|icon|cross|overview)|_line$|-line$|\.t$)",
     re.IGNORECASE,
-)\b|_line$|-line$|\.t$)",
-    re.IGNORECASE,
 )
 
 def clean_name(raw: str) -> str:
