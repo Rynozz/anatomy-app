@@ -55,6 +55,12 @@ def classify(obj, col_path: str) -> str:
     return "skeletal"
 
 # Unhide everything so Blender can evaluate & export
+def unexclude(lc):
+    lc.exclude = False
+    lc.hide_viewport = False
+    for ch in lc.children:
+        unexclude(ch)
+unexclude(bpy.context.view_layer.layer_collection)
 for col in bpy.data.collections:
     col.hide_viewport = False
     col.hide_render = False
@@ -67,7 +73,10 @@ buckets = {}
 parts_manifest = []
 concepts_map = {}
 
+vl_objs = set(bpy.context.view_layer.objects)
 for obj in list(bpy.data.objects):
+    if obj not in vl_objs:
+        continue
     if obj.type != "MESH" or not obj.data or len(obj.data.polygons) < 4:
         continue
     if SKIP_PATTERNS.search(obj.name):
@@ -82,9 +91,9 @@ for obj in list(bpy.data.objects):
 
     # Decimate heavy meshes for smooth Android WebGL performance
     poly_count = len(obj.data.polygons)
-    if poly_count > 2200:
+    if poly_count > 900:
         mod = obj.modifiers.new(name="MobileDecimate", type="DECIMATE")
-        mod.ratio = max(0.22, min(0.55, 1800.0 / poly_count))
+        mod.ratio = max(0.14, min(0.45, 650.0 / poly_count))
 
     obj["z_id"] = part_id
     obj["z_name"] = label
@@ -112,7 +121,7 @@ for sys_id, objs in sorted(buckets.items()):
         export_yup=True,
         export_apply=True,
         export_extras=True,
-        export_materials="EXPORT",
+        export_materials="NONE",
         export_draco_mesh_compression_enable=True,
         export_draco_mesh_compression_level=6,
     )
