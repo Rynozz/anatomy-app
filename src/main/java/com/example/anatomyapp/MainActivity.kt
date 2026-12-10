@@ -1,12 +1,10 @@
 package com.example.anatomyapp
 
 import android.annotation.SuppressLint
-import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
-import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -14,7 +12,6 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
-import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.webkit.WebViewAssetLoader
@@ -31,7 +28,31 @@ class MainActivity : AppCompatActivity() {
         window.navigationBarColor = Color.parseColor("#11151D")
 
         val assetLoader = WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .addPathHandler("/") { rawPath ->
+                val path = rawPath.trimStart('/').ifEmpty { "index.html" }
+                try {
+                    val stream = assets.open("viewer/$path")
+                    val mime = when {
+                        path.endsWith(".html") -> "text/html"
+                        path.endsWith(".js") || path.endsWith(".mjs") -> "application/javascript"
+                        path.endsWith(".css") -> "text/css"
+                        path.endsWith(".json") -> "application/json"
+                        path.endsWith(".svg") -> "image/svg+xml"
+                        path.endsWith(".png") -> "image/png"
+                        path.endsWith(".jpg") || path.endsWith(".jpeg") -> "image/jpeg"
+                        path.endsWith(".wasm") -> "application/wasm"
+                        path.endsWith(".glb") -> "model/gltf-binary"
+                        path.endsWith(".gltf") -> "model/gltf+json"
+                        else -> "application/octet-stream"
+                    }
+                    val encoding = if (mime.startsWith("text/") || mime.contains("javascript") || mime.contains("json") || mime.contains("svg")) "UTF-8" else null
+                    val resp = WebResourceResponse(mime, encoding, stream)
+                    resp.responseHeaders = mapOf("Access-Control-Allow-Origin" to "*")
+                    resp
+                } catch (e: Exception) {
+                    null
+                }
+            }
             .build()
 
         val root = FrameLayout(this).apply {
@@ -68,13 +89,12 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             webChromeClient = WebChromeClient()
-            addJavascriptInterface(AnatomyBridge(this@MainActivity), "Android")
         }
 
         root.addView(webView)
         setContentView(root)
 
-        webView.loadUrl("https://appassets.androidplatform.net/assets/viewer/index.html")
+        webView.loadUrl("https://appassets.androidplatform.net/index.html")
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -91,34 +111,4 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() { super.onResume(); webView.onResume() }
     override fun onPause() { super.onPause(); webView.onPause() }
     override fun onDestroy() { webView.destroy(); super.onDestroy() }
-
-    inner class AnatomyBridge(private val context: Context) {
-        private val prefs = context.getSharedPreferences("anatomy_prefs", Context.MODE_PRIVATE)
-
-        @JavascriptInterface
-        fun showToast(message: String) {
-            runOnUiThread { Toast.makeText(context, message, Toast.LENGTH_SHORT).show() }
-        }
-
-        @JavascriptInterface
-        fun toggleFavorite(name: String, systemKey: String): Boolean {
-            val current = prefs.getStringSet("favorites", emptySet())?.toMutableSet() ?: mutableSetOf()
-            val entry = "$systemKey:$name"
-            val added = if (current.contains(entry)) { current.remove(entry); false } else { current.add(entry); true }
-            prefs.edit().putStringSet("favorites", current).apply()
-            return added
-        }
-
-        @JavascriptInterface
-        fun getFavorites(): String {
-            return (prefs.getStringSet("favorites", emptySet()) ?: emptySet()).joinToString(",")
-        }
-
-        @JavascriptInterface
-        fun submitQuizAnswer(isCorrect: Boolean): Int {
-            val score = prefs.getInt("quiz_score", 0) + if (isCorrect) 1 else 0
-            prefs.edit().putInt("quiz_score", score).apply()
-            return score
-        }
-    }
 }

@@ -22,7 +22,7 @@ jobs:
           git clone --depth 1 https://github.com/slorksmo/Human-Atlas.git /tmp/human-atlas
           cd /tmp/human-atlas
           npm ci
-          npx vite build --base=/assets/viewer/ || npm run build
+          npm run build
           rm -rf "$GITHUB_WORKSPACE/src/main/assets/viewer"
           mkdir -p "$GITHUB_WORKSPACE/src/main/assets/viewer"
           cp -r /tmp/human-atlas/dist/. "$GITHUB_WORKSPACE/src/main/assets/viewer/"
