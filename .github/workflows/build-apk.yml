@@ -11,7 +11,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Export Z-Anatomy GLBs via Blender
+      - name: Export Z-Anatomy GLBs
         run: |
           sudo apt-get update && sudo apt-get install -y blender unzip python3-numpy
           mkdir -p /tmp/zanatomy
