@@ -158,7 +158,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
           if(!(obj instanceof T.Mesh))return;
           const ud=obj.userData as {z_id?:string;z_name?:string;z_system?:SystemId};
           const zid=ud.z_id;
-          if(!zid)return;
+          if(!zid||/\.g$/i.test(ud.z_name??''))return;
           const useMat=(isM&&/(tendon|aponeuro|fascia|retinac|sheath|tract|band|linea|ligament)/i.test(ud.z_name??''))?tendonMat:sysMat;
           obj.material=useMat;
           const b=new T.Box3().setFromObject(obj);
