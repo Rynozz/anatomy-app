@@ -30,20 +30,20 @@
 
     <!-- Material 3 typography -->
     <style name="TextAppearance.Material3.Body1">
-        <item name="fontFamily">@font/inter</item>
+        <item name="fontFamily">sans-serif</item>
         <item name="fontWeight">400</item>
-        <item name="textSize">16sp</item>
+        <item name="android:textSize">16sp</item>
     </style>
 
     <style name="TextAppearance.Material3.Subtitle1">
-        <item name="fontFamily">@font/inter</item>
+        <item name="fontFamily">sans-serif</item>
         <item name="fontWeight">500</item>
-        <item name="textSize">14sp</item>
+        <item name="android:textSize">14sp</item>
     </style>
 
     <style name="TextAppearance.Material3.Button">
-        <item name="fontFamily">@font/inter</item>
+        <item name="fontFamily">sans-serif</item>
         <item name="fontWeight">500</item>
-        <item name="textSize">14sp</item>
+        <item name="android:textSize">14sp</item>
     </style>
 </resources>

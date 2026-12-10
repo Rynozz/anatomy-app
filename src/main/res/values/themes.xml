@@ -1,45 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark theme for medical visualization -->
-    <style name="Theme.AnatomyApp.NoActionBar">
-        <item name="android:windowBackground">@color/background_dark</item>
-        <item name="android:colorBackground">@color/background_dark</item>
-        <item name="android:colorPrimary">@color/primary_dark</item>
-        <item name="android:colorOnPrimary">@color/white</item>
-        <item name="android:colorSurface">@color/surface_dark</item>
-        <item name="android:colorOnSurface">@color/white</item>
-        <item name="android:navigationBarColor">@color/navigation_bar_dark</item>
-        <item name="android:statusBarColor">@color/transparent</item>
+    <style name="Theme.AnatomyApp.NoActionBar" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">#11151D</item>
+        <item name="android:colorBackground">#11151D</item>
+        <item name="colorPrimary">#3B82F6</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSurface">#1A202C</item>
+        <item name="colorOnSurface">#FFFFFF</item>
+        <item name="android:navigationBarColor">#11151D</item>
+        <item name="android:statusBarColor">#11151D</item>
     </style>
 
-    <!-- Light theme option -->
-    <style name="Theme.AnatomyApp.Light.NoActionBar">
-        <item name="android:windowBackground">@color/background_light</item>
-        <item name="android:colorBackground">@color/background_light</item>
-        <item name="android:colorPrimary">@color/primary_light</item>
-        <item name="android:colorOnPrimary">@color/white</item>
-        <item name="android:colorSurface">@color/surface_light</item>
-        <item name="android:colorOnSurface">@color/black</item>
+    <style name="Theme.AnatomyApp.Light.NoActionBar" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:windowBackground">#F8FAFC</item>
+        <item name="colorPrimary">#2563EB</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorOnSurface">#0F172A</item>
     </style>
 
-    <!-- Base text styles -->
-    <style name="Widget.AnatomyApp.TextAppearance.Body1">
-        <item name="android:fontFamily">@font/inter_regular</item>
+    <style name="Widget.AnatomyApp.TextAppearance.Body1" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:fontFamily">sans-serif</item>
         <item name="android:textSize">16sp</item>
-        <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <style name="Widget.AnatomyApp.TextAppearance.Subtitle">
-        <item name="android:fontFamily">@font/inter_medium</item>
+    <style name="Widget.AnatomyApp.TextAppearance.Subtitle" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textSize">14sp</item>
-        <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <!-- Button styles -->
-    <style name="Widget.AnatomyApp.Button.Primary">
-        <item name="android:background">?attr/colorPrimary</item>
-        <item name="android:color">@color/white</item>
-        <item name="android:fontFamily">@font/inter_medium</item>
+    <style name="Widget.AnatomyApp.Button.Primary" parent="Widget.Material3.Button">
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:padding">12dp</item>
         <item name="android:minHeight">48dp</item>
     </style>
