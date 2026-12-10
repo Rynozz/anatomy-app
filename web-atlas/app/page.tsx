@@ -504,7 +504,7 @@ export default function Home(){
 
               <div className="tool-block">
                 <div className="tool-row-between">
-                  <label>Explode Layers</label>
+                  <label>Explore Layers</label>
                   <span className="teal-text">{Math.round(state.explode*100)}%</span>
                 </div>
                 <input
@@ -518,18 +518,6 @@ export default function Home(){
               </div>
 
               <div className="tool-block"><div className="tool-row-between"><label>Cross-Section Slice</label><span className="teal-text">{slicePct}%</span></div><input type="range" min={10} max={100} value={slicePct} className="teal-slider" onChange={e=>setSlicePct(Number(e.target.value))}/></div>
-              <div className="tool-block">
-                <label>Quick Presets</label>
-                <div className="preset-grid">
-                  <button className="chip-btn" onClick={restoreFullBody}>Full Body</button>
-                  <button className="chip-btn" onClick={()=>setState(s=>({...s,visible:['skeletal','borrowed','muscular'],isolate:false,selected:[]}))}>Skeleton</button>
-                  <button className="chip-btn" onClick={()=>setState(s=>({...s,visible:['cardiac','respiratory','digestive','urinary','brain'],isolate:false,selected:[]}))}>Organs</button>
-                  <button className="chip-btn" onClick={()=>setState(s=>({...s,rotate:!s.rotate}))}>
-                    {state.rotate?<Pause size={13}/>:<RotateCw size={13}/>} {state.rotate?'Pause':'Rotate'}
-                  </button>
-                </div>
-              </div>
-
               <div className="tool-actions">
                 <button className="teal-outline-btn" onClick={restoreFullBody}><RotateCcw size={15}/> Reset View</button>
                 <button className="teal-btn" onClick={startQuizQuestion}><Sparkles size={15}/> Study Quiz</button>
@@ -537,7 +525,7 @@ export default function Home(){
             </aside>
           )}
 
-          {state.visible.includes('muscular')&&!details&&(<div className='layer-stepper'><button className='layer-step-btn' disabled={muscleLayer>=3} onClick={()=>setMuscleLayer(l=>Math.min(3,l+1))}>+</button><span className='layer-step-lbl'>L{muscleLayer}/3</span><button className='layer-step-btn' disabled={muscleLayer<=1} onClick={()=>setMuscleLayer(l=>Math.max(1,l-1))}>−</button></div>)}
+          {!details&&(<div className='layer-stepper'><button className={`layer-step-btn ${state.rotate?'active':''}`} aria-label='Auto Rotate' onClick={()=>setState(st=>({...st,rotate:!st.rotate}))}>{state.rotate?<Pause size={15}/>:<RotateCw size={15}/>}</button>{state.visible.includes('muscular')&&(<><button className='layer-step-btn' disabled={muscleLayer>=3} onClick={()=>setMuscleLayer(l=>Math.min(3,l+1))}>+</button><span className='layer-step-lbl'>L{muscleLayer}/3</span><button className='layer-step-btn' disabled={muscleLayer<=1} onClick={()=>setMuscleLayer(l=>Math.max(1,l-1))}>−</button></>)}</div>)}
 
           {/* Bottom Scrollable System Bar (matching Complete Anatomy) */}
           <nav className="bottom-sysbar" aria-label="Anatomy Systems">
@@ -812,15 +800,30 @@ export default function Home(){
             <button className="icon-btn" onClick={()=>setAboutOpen(false)}><X size={22}/></button>
           </header>
           <div className="about-wrap">
-            <p className="about-lead">Offline 3D Human Anatomy Atlas powered by open-source anatomical datasets (Z-Anatomy CC BY-SA 4.0, BodyParts3D &amp; HuBMAP Human Reference Atlas CC BY 4.0).</p>
-            <div className="about-card">
-              <strong>Active Reference</strong>
-              <p>{source.label} · {source.dataset}</p>
-              <p className="muted">{source.summary}</p>
+            <div className="about-hero">
+              <div className="about-logo">
+                <svg viewBox="0 0 64 64" width="38" height="38"><circle cx="32" cy="14" r="7" fill="none" stroke="#3CD2C2" strokeWidth="2.8"/><path d="M32 21v28M18 28c8-3 20-3 28 0M19 35c8-3 18-3 26 0M21 42c6-2 16-2 22 0" stroke="#3CD2C2" strokeWidth="2.6" strokeLinecap="round" fill="none"/></svg>
+              </div>
+              <div>
+                <h3 style={{margin:0,fontSize:'18px',color:'#F8FAFC'}}>Atlas 3D</h3>
+                <span className="teal-text" style={{fontSize:'12px',fontWeight:600}}>Created &amp; Built by Rohan Dey</span>
+              </div>
             </div>
             <div className="about-card">
-              <strong>Gestures</strong>
-              <p className="muted">Drag to rotate · Pinch to zoom · Two-finger drag to pan · Tap any structure to inspect, isolate, or bookmark.</p>
+              <strong>Developer Credit</strong>
+              <p>Designed and built by <strong>Rohan Dey</strong> as a fast, 100% offline 3D human anatomy learning app for Android.</p>
+            </div>
+            <div className="about-card">
+              <strong>3D Anatomical Model</strong>
+              <p>Z-Anatomy Male &amp; Female-Proportioned Reference · 2,595+ interactive structures across 15 body systems with striated muscle fibers, tendons, layer peeling, and cross-section slicing.</p>
+            </div>
+            <div className="about-card">
+              <strong>Touch Controls</strong>
+              <p className="muted">1-finger drag to rotate · Pinch to zoom · 2-finger drag to pan · Tap any structure to inspect, pronounce, isolate, fade, or hide.</p>
+            </div>
+            <div className="about-card">
+              <strong>Open-Source Attribution</strong>
+              <p className="muted">3D anatomy geometry derived from Z-Anatomy (CC BY-SA 4.0) &amp; BodyParts3D (DBCLS, CC BY-SA 2.1 JP / CC BY 4.0). Built with Three.js &amp; React.</p>
             </div>
           </div>
         </div>

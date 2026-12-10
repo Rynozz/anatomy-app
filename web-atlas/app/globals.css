@@ -171,3 +171,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .layer-step-btn:disabled { opacity: 0.35; }
 .layer-step-lbl { font-size: 10px; font-weight: 600; color: var(--teal); letter-spacing: 0.4px; padding: 2px 0; }
 .speak-btn { width: 32px; height: 32px; border-radius: 999px; background: rgba(60,210,194,0.14); color: var(--teal); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+.layer-step-btn.active { border-color: var(--teal); color: var(--teal); background: rgba(60,210,194,0.16); }
+.about-hero { display: flex; align-items: center; gap: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+.about-logo { width: 54px; height: 54px; border-radius: 14px; background: #0F131A; border: 1px solid var(--teal); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }

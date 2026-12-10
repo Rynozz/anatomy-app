@@ -107,7 +107,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
       entry.mesh.visible=!isHid&&layerOk&&(st.isolate?isSel:(visSet.has(entry.system)||isSel));
       entry.mesh.material=isSel&&hi?hi:(fadeRef.current&&selSet.size>0?entryFadeMat:entry.baseMat);
       if(st.explode>0.001){
-        entry.mesh.position.copy(entry.homePos).addScaledVector(entry.dir,st.explode*0.45);
+        entry.mesh.position.copy(entry.homePos).addScaledVector(entry.dir,st.explode*0.75);
       }else{
         entry.mesh.position.copy(entry.homePos);
       }
@@ -162,8 +162,10 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
         const c=centerRef.current;
         meshesRef.current.forEach((e:any)=>{
           if(!e.normed){
-            e.dir.sub(c);
-            if(e.dir.lengthSq()<1e-5)e.dir.set(0,1,0);else e.dir.normalize();
+            e.dir.set(e.dir.x-c.x, 0, (e.dir.z-c.z)*0.6);
+            if(e.dir.lengthSq()<1e-4)e.dir.set(0,0,1);else e.dir.normalize();
+            const mult=e.system==='skeletal'?0:e.system==='connective'?0.28:e.system==='muscular'?(0.45+e.layer*0.22):0.4;
+            e.dir.multiplyScalar(mult);
             e.normed=true;
           }
         });
