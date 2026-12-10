@@ -55,6 +55,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
   const focusRef=useRef(focusIds);focusRef.current=focusIds;
   const rendererRef=useRef<T.WebGLRenderer|null>(null);
   const boundsRef=useRef<{minY:number;maxY:number}>({minY:0,maxY:1.8});
+  const bodyMedXRef=useRef<number|null>(null);
   const clipPlaneRef=useRef(new T.Plane(new T.Vector3(0,-1,0),10));
   const fadeRef=useRef(fade);fadeRef.current=fade;
   const hiddenRef=useRef(hiddenIds);hiddenRef.current=hiddenIds;
@@ -144,6 +145,15 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
         const sysColor=new T.Color(SYS_COLOR[sys.id]??'#dfd8c8');
         const isM=sys.id==='muscular',isB=sys.id==='skeletal'||sys.id==='connective';const fiber=isM?makeFiberMap():null;const sysMat=new T.MeshStandardMaterial({color:isM?'#a34338':sysColor,roughness:isM?0.44:isB?0.36:0.48,metalness:isM?0.05:0.03,bumpMap:fiber,bumpScale:isM?0.022:0});const tendonMat=new T.MeshStandardMaterial({color:'#dcd7cc',roughness:0.34,metalness:0.06});
         const box=new T.Box3();
+        gltf.scene.updateMatrixWorld(true);
+        if(bodyMedXRef.current===null){
+          const xs:number[]=[];
+          gltf.scene.traverse(o=>{if(o instanceof T.Mesh){const b0=new T.Box3().setFromObject(o);xs.push(b0.getCenter(new T.Vector3()).x);}});
+          xs.sort((a,b)=>a-b);
+          if(xs.length)bodyMedXRef.current=xs[Math.floor(xs.length/2)];
+        }
+        const medX=bodyMedXRef.current??0;
+        const bH=Math.max(0.5,boundsRef.current.maxY-boundsRef.current.minY);
         gltf.scene.traverse(obj=>{
           if(!(obj instanceof T.Mesh))return;
           const ud=obj.userData as {z_id?:string;z_name?:string;z_system?:SystemId};
@@ -152,6 +162,8 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
           const useMat=(isM&&/(tendon|aponeuro|fascia|retinac|sheath|tract|band|linea|ligament)/i.test(ud.z_name??''))?tendonMat:sysMat;
           obj.material=useMat;
           const b=new T.Box3().setFromObject(obj);
+          const bs=b.getSize(new T.Vector3());
+          if(b.max.x<medX-0.23*bH||(bs.z<0.02*bH&&b.max.x<medX-0.16*bH)){obj.visible=false;return;}
           box.union(b);
           const c=b.getCenter(new T.Vector3());
           const nm=ud.z_name??'';

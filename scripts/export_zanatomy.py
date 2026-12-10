@@ -85,6 +85,16 @@ buckets = {}
 parts_manifest = []
 concepts_map = {}
 
+_cxs, _zs = [], []
+for _o in bpy.data.objects:
+    if _o in vl_objs and _o.type == "MESH" and _o.data and len(_o.data.polygons) >= 4:
+        _bb = [_o.matrix_world @ Vector(c) for c in _o.bound_box]
+        _cxs.append(sum(v.x for v in _bb) / 8.0)
+        _zs.extend(v.z for v in _bb)
+_cxs.sort()
+med_x = _cxs[len(_cxs)//2] if _cxs else 0.0
+body_h = (max(_zs) - min(_zs)) if _zs else 1.8
+
 for obj in list(bpy.data.objects):
     if obj not in vl_objs or obj.type != "MESH" or not obj.data or len(obj.data.polygons) < 4:
         continue
@@ -92,7 +102,7 @@ for obj in list(bpy.data.objects):
     xs = [v.x for v in bb]; ys = [v.y for v in bb]; zs = [v.z for v in bb]
     dx, dy, dz = max(xs)-min(xs), max(ys)-min(ys), max(zs)-min(zs)
     cx = sum(xs) / 8.0
-    if SKIP_PATTERNS.search(obj.name) or obj.name.isupper() or abs(cx) > 0.62 or max(xs) < -0.48 or min(xs) > 0.48 or (dy < 0.012 and dx > 0.04 and abs(cx) > 0.25):
+    if SKIP_PATTERNS.search(obj.name) or obj.name.isupper() or abs(cx - med_x) > 0.36 * body_h or max(xs) < med_x - 0.23 * body_h or (dy < 0.02 * body_h and max(xs) < med_x - 0.16 * body_h):
         continue
     col_path = full_col_path(obj)
     if re.search(r"(label|text|annotation|camera|light|ui|gizmo|movement|general|how to|menu|arrow)", col_path, re.I):
