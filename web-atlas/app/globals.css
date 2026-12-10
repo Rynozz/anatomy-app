@@ -103,8 +103,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .sys-dot { width: 8px; height: 8px; border-radius: 999px; }
 .detail-desc { margin: 0; font-size: 13px; line-height: 1.5; color: #CBD5E1; max-height: 92px; overflow-y: auto; }
 .detail-muted { font-size: 11px; color: var(--muted); }
-.detail-btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
-.detail-btn-row > button { min-width: 0; padding: 9px 10px; font-size: 12px; }
+.detail-btn-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+.detail-btn-row > button { min-width: 0; width: 100%; padding: 9px 6px; font-size: 12px; }
 
 /* Buttons */
 .teal-btn { background: var(--teal); color: #0B1218; font-weight: 600; font-size: 13px; padding: 10px 14px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1; }
