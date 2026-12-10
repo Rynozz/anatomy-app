@@ -301,9 +301,10 @@ export default function Home(){
     setDetails(false);
     setState(s=>{
       const active=s.visible.includes(item.id);
-      const next=active
+      let next=active
         ?s.visible.filter(v=>!ids.includes(v))
         :[...new Set([...s.visible,...ids])];
+      if(!active&&item.id==='brain'){next=next.filter(v=>v!=='skeletal'&&v!=='muscular'&&v!=='connective');}
       return{...s,visible:next,isolate:false};
     });
   };

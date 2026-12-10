@@ -25,7 +25,7 @@ SYSTEM_RULES = [
 ]
 
 SKIP_PATTERNS = re.compile(
-    r"(label|line|arrow|text|txt|cursor|camera|light|lamp|empty|slice|plane|grid|box|helper|ref|outline|pointer|pin|axis|widget|system|movement|general|how to|menu|shortcut|title|icon|cross|\.-|_line$|-line$|\.t$)",
+    r"(\b(label|line|arrow|text|txt|cursor|camera|light|lamp|empty|slice|plane|grid|box|helper|ref|outline|pointer|pin|axis|widget|system|movement|general|how to|menu|shortcut|title|icon|cross)\b|_line$|-line$|\.t$)",
     re.IGNORECASE,
 )
 
@@ -65,6 +65,21 @@ def full_col_path(obj):
             seen.add(c); out.append(c.name); c = parent_map.get(c)
     return " / ".join(out)
 
+vl_objs = set(bpy.context.view_layer.objects)
+curves = [
+    o for o in list(bpy.data.objects)
+    if o in vl_objs and o.type == "CURVE" and o.data
+    and (getattr(o.data, "bevel_depth", 0) > 0 or getattr(o.data, "extrude", 0) > 0 or getattr(o.data, "bevel_object", None) is not None)
+    and not SKIP_PATTERNS.search(o.name) and not o.name.isupper()
+    and not re.search(r"(label|text|annotation|camera|light|ui|gizmo|movement|general|how to|menu|arrow)", full_col_path(o), re.I)
+]
+if curves:
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in curves:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = curves[0]
+    bpy.ops.object.convert(target="MESH")
+    print(f"Converted {len(curves)} 3D curves to MESH", flush=True)
 vl_objs = set(bpy.context.view_layer.objects)
 buckets = {}
 parts_manifest = []

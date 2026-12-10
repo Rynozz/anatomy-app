@@ -115,6 +115,7 @@ class MainActivity : AppCompatActivity() {
                 displayZoomControls = false
                 cacheMode = WebSettings.LOAD_DEFAULT
             }
+            addJavascriptInterface(TtsBridge(), "AndroidTTS")
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(
                     view: WebView,
