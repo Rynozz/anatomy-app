@@ -8,7 +8,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {
   Activity,Bookmark,Brain,ChevronLeft,ChevronRight,Compass,Focus,
   HelpCircle,Home as HomeIcon,Info,Layers3,Pause,RotateCcw,RotateCw,
-  Search,Sparkles,Volume2,X
+  Scissors,Search,Sparkles,Volume2,X
 } from 'lucide-react';
 import AnatomyScene from './scene';
 import ZAnatomyScene,{type ZAtlas} from './zscene';
@@ -158,6 +158,7 @@ export default function Home(){
   const [fadeOthers,setFadeOthers]=useState(false);
   const [hiddenIds,setHiddenIds]=useState<string[]>([]);
   const [focusIds,setFocusIds]=useState<string[]>([]);
+  const [heartCut,setHeartCut]=useState(false);
   const [muscleLayer,setMuscleLayer]=useState(3);
   const [slicePct,setSlicePct]=useState(100);
   const [query,setQuery]=useState('');
@@ -320,7 +321,7 @@ export default function Home(){
   };
 
   const toggleDockSystem=(item:typeof DOCK_SYSTEMS[number])=>{
-    setFocusIds([]);
+    setFocusIds([]);setHeartCut(false);
     const ids:SystemId[]=[item.id,...(item.extra??[])];
     setDetails(false);
     setState(s=>{
@@ -340,7 +341,7 @@ export default function Home(){
     setDetails(false);
     setRecentsOpen(false);
     setScreen('viewer');
-    setFadeOthers(false);setHiddenIds([]);setFocusIds([]);setMuscleLayer(3);setSlicePct(100);setState(s=>({...initial(sex),view:'front',reset:s.reset+1}));
+    setFadeOthers(false);setHiddenIds([]);setFocusIds([]);setHeartCut(false);setMuscleLayer(3);setSlicePct(100);setState(s=>({...initial(sex),view:'front',reset:s.reset+1}));
   };
 
   const startQuizQuestion=()=>{
@@ -387,7 +388,7 @@ export default function Home(){
           <ZAnatomyScene
             atlas={atlas}
             fade={fadeOthers}
-            hiddenIds={hiddenIds} focusIds={focusIds}
+            hiddenIds={hiddenIds} focusIds={focusIds} heartCut={heartCut}
             female={sex==='female'}
             muscleLayer={muscleLayer}
             slicePct={slicePct}

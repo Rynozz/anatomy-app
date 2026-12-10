@@ -23,7 +23,7 @@ interface Props {
   hiddenIds?:string[];
   female?:boolean;
   muscleLayer?:number;
-  slicePct?:number;focusIds?:string[];
+  slicePct?:number;focusIds?:string[];heartCut?:boolean;
 }
 
 let entryFadeMat:T.MeshStandardMaterial|null=null;
@@ -48,11 +48,13 @@ function makeFiberMap(){
   return tex;
 }
 
-export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,fade=false,hiddenIds=[],female=false,muscleLayer=3,slicePct=100,focusIds=[]}:Props){
+export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,fade=false,hiddenIds=[],female=false,muscleLayer=3,slicePct=100,focusIds=[],heartCut=false}:Props){
   const femaleRef=useRef(female);femaleRef.current=female;
   const layerRef=useRef(muscleLayer);layerRef.current=muscleLayer;
   const sliceRef=useRef(slicePct);sliceRef.current=slicePct;
   const focusRef=useRef(focusIds);focusRef.current=focusIds;
+  const heartCutRef=useRef(heartCut);heartCutRef.current=heartCut;
+  const heartZRef=useRef<{minZ:number;maxZ:number}>({minZ:-0.1,maxZ:0.1});
   const rendererRef=useRef<T.WebGLRenderer|null>(null);
   const boundsRef=useRef<{minY:number;maxY:number}>({minY:0,maxY:1.8});
   const bodyMedXRef=useRef<number|null>(null);
@@ -88,7 +90,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     if(!cam||!ctrl)return;
     const c=targetBox?targetBox.getCenter(new T.Vector3()):centerRef.current.clone();
     const s=targetBox?targetBox.getSize(new T.Vector3()):new T.Vector3(0.6,1.8,0.4);
-    const dist=Math.max(s.x,s.y,s.z,0.12)*1.85;
+    const asp=Math.max(cam.aspect||0.5,0.45);const half=Math.max(s.y*0.5,s.x*0.5/asp);const dist=Math.max(half/Math.tan((cam.fov*Math.PI)/360)*1.45,Math.max(s.x,s.y,s.z)*2.4,0.28);
     ctrl.target.copy(c);
     if(view==='back')cam.position.set(c.x,c.y,c.z-dist);
     else if(view==='side')cam.position.set(c.x+dist,c.y,c.z);
@@ -107,7 +109,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     const fKey=fList.length>0?`${fList.length}:${fList[0]}`:'';
     const focusBox=new T.Box3();
     const singleSys=(!fSet&&(visSet.has('brain')||(visSet.size===1&&visSet.has('cardiac'))))?(visSet.has('brain')?'brain':'cardiac'):'';
-    const singleBox=new T.Box3();
+    const singleBox=new T.Box3();heartZRef.current={minZ:99,maxZ:-99};
     const brainOn=visSet.has('brain');
     const skullCapIds=new Set(atlas.parts.filter(p=>p.system==='skeletal'&&/\b(frontal|frontale|parietal|parietale|calvaria)\b/i.test(p.name)).map(p=>p.id));
     const selBox=new T.Box3();
@@ -128,6 +130,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
       if(isSel&&st.isolate)selBox.union(new T.Box3().setFromObject(entry.mesh));
       if(fSet&&fSet.has(pid)&&entry.mesh.visible)focusBox.union(new T.Box3().setFromObject(entry.mesh));
       if(singleSys&&entry.system===singleSys&&entry.mesh.visible)singleBox.union(new T.Box3().setFromObject(entry.mesh));
+      if(entry.system==='cardiac'&&entry.mesh.visible){const cb=new T.Box3().setFromObject(entry.mesh);if(!cb.isEmpty())heartZRef.current={minZ:Math.min(heartZRef.current.minZ,cb.min.z),maxZ:Math.max(heartZRef.current.maxZ,cb.max.z)};}
     });
     if(st.isolate&&!selBox.isEmpty()){
       applyView(st.view,selBox);
@@ -154,7 +157,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
       try{
         const gltf=await loader.loadAsync(sys.file);
         const sysColor=new T.Color(SYS_COLOR[sys.id]??'#dfd8c8');
-        const isM=sys.id==='muscular',isB=sys.id==='skeletal'||sys.id==='connective';const fiber=isM?makeFiberMap():null;const sysMat=new T.MeshStandardMaterial({color:isM?'#a34338':sysColor,roughness:isM?0.44:isB?0.36:0.48,metalness:isM?0.05:0.03,bumpMap:fiber,bumpScale:isM?0.022:0});const tendonMat=new T.MeshStandardMaterial({color:'#dcd7cc',roughness:0.34,metalness:0.06});
+        const isM=sys.id==='muscular',isB=sys.id==='skeletal'||sys.id==='connective';const fiber=isM?makeFiberMap():null;const sysMat=new T.MeshStandardMaterial({color:isM?'#a34338':sysColor,roughness:isM?0.44:isB?0.36:0.48,metalness:isM?0.05:0.03,bumpMap:fiber,bumpScale:isM?0.022:0,side:sys.id==='cardiac'?T.DoubleSide:T.FrontSide});const tendonMat=new T.MeshStandardMaterial({color:'#dcd7cc',roughness:0.34,metalness:0.06});
         const box=new T.Box3();
         gltf.scene.updateMatrixWorld(true);
         if(bodyMedXRef.current===null){
