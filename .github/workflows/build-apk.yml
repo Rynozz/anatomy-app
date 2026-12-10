@@ -17,55 +17,17 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Build & theme Human-Atlas 3D viewer
+      - name: Fetch 3D model data & build custom web-atlas UI
         run: |
-          git clone --depth 1 https://github.com/slorksmo/Human-Atlas.git /tmp/human-atlas
-          cd /tmp/human-atlas
-
-          python3 - << 'PYEOF'
-          # 1. Enable all Female skeletal & muscle layers by default with natural bone ivory color
-          p = "app/anatomy.ts"
-          s = open(p, encoding="utf-8").read()
-          s = s.replace("'connective'];", "'connective','borrowed','donor-muscle'];")
-          s = s.replace("color:'#9aa7b1'", "color:'#dfd8c8'")
-          open(p, "w", encoding="utf-8").write(s)
-
-          # 2. Switch 3D scene to dark charcoal (#0f131a) + teal (#3cd2c2) ring
-          p = "app/scene.tsx"
-          s = open(p, encoding="utf-8").read()
-          s = s.replace("setClearColor('#f2f3f3')", "setClearColor('#0f131a')")
-          s = s.replace("0xd5d9dc", "0x0f131a")
-          s = s.replace("0xeeeeec", "0x1a202c")
-          s = s.replace("0x8c969f", "0x3cd2c2")
-          s = s.replace("0xa4aeb8", "0x263244")
-          open(p, "w", encoding="utf-8").write(s)
-
-          # 3. Enable dark UI theme
-          p = "web/index.html"
-          s = open(p, encoding="utf-8").read()
-          if '<html ' in s and 'class="dark"' not in s:
-              s = s.replace('<html ', '<html class="dark" ', 1)
-          elif '<html>' in s:
-              s = s.replace('<html>', '<html class="dark">', 1)
-          open(p, "w", encoding="utf-8").write(s)
-
-          p = "app/globals.css"
-          css = open(p, encoding="utf-8").read()
-          css += """
-          html.dark, html.dark body { background-color: #0f131a !important; color: #f1f5f9 !important; }
-          html.dark .bg-white, html.dark .bg-white\\/90, html.dark .bg-white\\/85, html.dark .bg-white\\/80 { background-color: rgba(24, 29, 39, 0.92) !important; color: #f1f5f9 !important; border-color: rgba(255,255,255,0.12) !important; }
-          html.dark .text-slate-900, html.dark .text-zinc-900, html.dark .text-neutral-900 { color: #f8fafc !important; }
-          html.dark .text-slate-600, html.dark .text-slate-500, html.dark .text-zinc-600, html.dark .text-zinc-500 { color: #94a3b8 !important; }
-          """
-          open(p, "w", encoding="utf-8").write(css)
-          print("Patched Human-Atlas for full Female model + dark theme!")
-          PYEOF
-
+          git clone --depth 1 https://github.com/slorksmo/Human-Atlas.git /tmp/human-atlas-models
+          mkdir -p web-atlas/public/models
+          cp -r /tmp/human-atlas-models/public/models/. web-atlas/public/models/
+          cd web-atlas
           npm ci
           npm run build
           rm -rf "$GITHUB_WORKSPACE/src/main/assets/viewer"
           mkdir -p "$GITHUB_WORKSPACE/src/main/assets/viewer"
-          cp -r /tmp/human-atlas/dist/. "$GITHUB_WORKSPACE/src/main/assets/viewer/"
+          cp -r dist/. "$GITHUB_WORKSPACE/src/main/assets/viewer/"
           find "$GITHUB_WORKSPACE/src/main/assets/viewer" -type f \( -name "*.gz" -o -name "*.br" \) -delete
 
       - name: Set up JDK 17
