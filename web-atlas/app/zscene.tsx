@@ -106,17 +106,17 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     const fSet=fList.length>0?new Set(fList):null;
     const fKey=fList.length>0?`${fList.length}:${fList[0]}`:'';
     const focusBox=new T.Box3();
-    const singleSys=(!fSet&&visSet.size===1&&(visSet.has('brain')||visSet.has('cardiac')))?Array.from(visSet)[0]:'';
+    const singleSys=(!fSet&&(visSet.has('brain')||(visSet.size===1&&visSet.has('cardiac'))))?(visSet.has('brain')?'brain':'cardiac'):'';
     const singleBox=new T.Box3();
     const brainOn=visSet.has('brain');
-    const skullCapIds=new Set(atlas.parts.filter(p=>p.system==='skeletal'&&/\b(frontal|frontale|parietal|parietale|occipital|occipitale|temporal|temporale|calvaria)\b/i.test(p.name)).map(p=>p.id));
+    const skullCapIds=new Set(atlas.parts.filter(p=>p.system==='skeletal'&&/\b(frontal|frontale|parietal|parietale|calvaria)\b/i.test(p.name)).map(p=>p.id));
     const selBox=new T.Box3();
     meshesRef.current.forEach((entry:any,id:string)=>{
       const isSel=selSet.has(id);
       const isHid=hiddenRef.current.includes(id)&&!isSel;
       if(!entryFadeMat)entryFadeMat=new T.MeshStandardMaterial({color:'#8b95a5',transparent:true,opacity:0.16,depthWrite:false,roughness:0.7});
       const layerOk=entry.system!=='muscular'||entry.layer<=layerRef.current||isSel;
-      const skullOpen=!fSet&&brainOn&&skullCapIds.has(id);entry.mesh.visible=!isHid&&!skullOpen&&layerOk&&(fSet?(fSet.has(id)||isSel):(st.isolate?isSel:(visSet.has(entry.system)||isSel)));
+      const skullLift=!fSet&&brainOn&&skullCapIds.has(id);entry.mesh.visible=!isHid&&layerOk&&(fSet?(fSet.has(id)||isSel):(st.isolate?isSel:(visSet.has(entry.system)||isSel)));
       entry.mesh.material=isSel&&hi?hi:(fadeRef.current&&selSet.size>0?entryFadeMat:entry.baseMat);
       if(st.explode>0.001){
         entry.mesh.position.copy(entry.homePos).addScaledVector(entry.dir,st.explode*0.75);

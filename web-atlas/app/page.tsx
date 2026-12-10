@@ -328,7 +328,7 @@ export default function Home(){
       let next=active
         ?s.visible.filter(v=>!ids.includes(v))
         :[...new Set([...s.visible,...ids])];
-      if(!active&&item.id==='brain'){next=['brain'];}
+      if(!active&&item.id==='brain'){next=['skeletal','brain'];}
       if(!active&&item.id==='cardiac'){next=['cardiac'];}
       return{...s,visible:next,isolate:false};
     });
