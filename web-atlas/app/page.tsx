@@ -7,6 +7,7 @@ import {
   Search,Sparkles,X
 } from 'lucide-react';
 import AnatomyScene from './scene';
+import ZAnatomyScene,{type ZAtlas} from './zscene';
 import {
   SYSTEMS,defaultVisible,described,edition,edition_,explanation,
   systemName,term,type Atlas,type Concept,type SceneState,type Sex,type SystemId,type View
@@ -145,7 +146,7 @@ export default function Home(){
     document.documentElement.dir=direction(language);
   },[language]);
 
-  const [atlas,setAtlas]=useState<Atlas|null>(null);
+  const [atlas,setAtlas]=useState<Atlas|ZAtlas|null>(null);
   const [state,setState]=useState<SceneState>(()=>initial('female'));
   const [progress,setProgress]=useState(0);
   const [error,setError]=useState('');
@@ -174,9 +175,8 @@ export default function Home(){
     const abort=new AbortController();
     setProgress(0);setError('');setAtlas(null);setChosen(null);setDetails(false);
     setState(initial(sex));
-    fetch(edition(sex).manifest,{signal:abort.signal})
-      .then(r=>{if(!r.ok)throw new Error(say(language,'catalogueError'));return r.json();})
-      .then(data=>setAtlas(data as Atlas))
+    (sex==='male'?fetch('/models/zanatomy/manifest.json',{signal:abort.signal}).then(r=>r.ok?r.json():fetch(edition('male').manifest,{signal:abort.signal}).then(r2=>r2.json())):fetch(edition(sex).manifest,{signal:abort.signal}).then(r=>{if(!r.ok)throw new Error(say(language,'catalogueError'));return r.json();}))
+      .then(data=>setAtlas(data as Atlas|ZAtlas))
       .catch(e=>{if(e.name!=='AbortError')setError(e.message);});
     return()=>abort.abort();
   },[sex,language]);
@@ -213,7 +213,7 @@ export default function Home(){
     pushRecent(c);
   };
 
-  useEffect(()=>{if(!atlas)return;return registerAtlasTools(atlas,c=>flushSync(()=>choose(c)));},[atlas]);
+  useEffect(()=>{if(!atlas||'engine' in atlas)return;return registerAtlasTools(atlas,c=>flushSync(()=>choose(c)));},[atlas]);
 
   const choosePart=(id:string)=>{
     const p=parts.get(id);
@@ -226,7 +226,7 @@ export default function Home(){
   };
 
   // Apply queued focus/region action once atlas is loaded
-  const applyAction=(data:Atlas,act:NonNullable<PendingAction>)=>{
+  const applyAction=(data:Atlas|ZAtlas,act:NonNullable<PendingAction>)=>{
     if(act.keywords&&act.keywords.length>0){
       const kws=act.keywords.map(k=>k.toLowerCase());
       const matchedIds=data.parts
@@ -353,7 +353,15 @@ export default function Home(){
     <main className="atlas-shell">
       {/* Persistent 3D WebGL Engine */}
       <div className={`scene-layer ${screen==='home'?'scene-dim':''}`}>
-        {atlas&&(
+        {atlas&&('engine' in atlas?(
+          <ZAnatomyScene
+            atlas={atlas}
+            state={{...state,inspectorOpen:details&&selectedParts.length>0}}
+            onSelect={choosePart}
+            onProgress={n=>{setProgress(n);if(n===100)setError('');}}
+            onError={setError}
+          />
+        ):(
           <AnatomyScene
             atlas={atlas}
             state={{...state,inspectorOpen:details&&selectedParts.length>0}}
@@ -361,7 +369,7 @@ export default function Home(){
             onProgress={n=>{setProgress(n);if(n===100)setError('');}}
             onError={setError}
           />
-        )}
+        ))}
       </div>
 
       {/* Loading Indicator */}
@@ -792,7 +800,7 @@ export default function Home(){
             <button className="icon-btn" onClick={()=>setAboutOpen(false)}><X size={22}/></button>
           </header>
           <div className="about-wrap">
-            <p className="about-lead">Offline 3D Human Anatomy Atlas powered by open-source anatomical datasets (BodyParts3D &amp; HuBMAP Human Reference Atlas, CC BY 4.0).</p>
+            <p className="about-lead">Offline 3D Human Anatomy Atlas powered by open-source anatomical datasets (Z-Anatomy CC BY-SA 4.0, BodyParts3D &amp; HuBMAP Human Reference Atlas CC BY 4.0).</p>
             <div className="about-card">
               <strong>Active Reference</strong>
               <p>{source.label} · {source.dataset}</p>

@@ -1,3 +1,5 @@
 web-atlas/public/models/
 web-atlas/node_modules/
 web-atlas/dist/
+
+web-atlas/public/draco/

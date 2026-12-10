@@ -1,0 +1,131 @@
+import bpy, json, os, re, sys
+from pathlib import Path
+
+OUT_DIR = Path(os.environ.get("ZANATOMY_OUT", "web-atlas/public/models/zanatomy"))
+OUT_DIR.mkdir(parents=True, exist_ok=True)
+
+SYSTEM_RULES = [
+    ("brain", ["brain", "encephal", "cerebr", "cerebell", "diencephal", "telencephal", "brainstem", "mening", "ventricl"]),
+    ("cardiac", ["heart", "cardiac", "pericard", "coronar", "myocard", "atrium", "ventricle"]),
+    ("arterial", ["arter", "aort", "carotid", "subclavian", "iliac artery", "femoral artery"]),
+    ("venous", ["vein", "venous", "vena cava", "jugular", "portal", "sinus"]),
+    ("lymphatic", ["lymph", "spleen", "thymus", "tonsil", "thoracic duct"]),
+    ("nervous", ["nerv", "plexus", "gangli", "spinal cord", "cranial", "sciatic", "vagus", "brachial"]),
+    ("respiratory", ["respirat", "lung", "bronch", "trachea", "larynx", "pharynx", "pleura", "nasal", "diaphragm"]),
+    ("digestive", ["digest", "stomach", "liver", "intestin", "colon", "esophag", "pancrea", "gallbladder", "oral", "tooth", "teeth", "tongue", "periton", "rectum", "duoden"]),
+    ("urinary", ["urinar", "kidney", "renal", "ureter", "bladder", "urethra"]),
+    ("endocrine", ["endocrin", "thyroid", "adrenal", "suprarenal", "pituitary", "pineal"]),
+    ("reproductive", ["reproduct", "genital", "testis", "prostate", "epididym", "seminal", "penis", "scrot", "uterus", "ovary"]),
+    ("sensory", ["eye", "ear", "cochlea", "retina", "optic", "olfact", "sclera", "cornea", "lens", "tympan", "ossicle"]),
+    ("connective", ["joint", "ligament", "cartilag", "capsule", "bursa", "fascia", "tendon", "aponeuro", "menisc", "disc", "disk", "symphys", "membrane", "retinac"]),
+    ("muscular", ["muscl", "muscul", "bicep", "tricep", "deltoid", "pectoral", "glute", "quadricep", "hamstring", "gastrocnem", "soleus", "trapezius", "latissimus", "rectus", "oblique", "masseter", "temporalis", "flexor", "extensor", "adductor", "abductor", "rotator"]),
+    ("skeletal", ["skelet", "bone", "skull", "cranium", "vertebra", "rib", "sternum", "pelvi", "femur", "tibia", "fibula", "humerus", "radius", "ulna", "scapula", "clavicle", "patella", "carpal", "tarsal", "phalan", "sacrum", "coccyx", "mandible", "maxilla", "os ", "ossa"]),
+    ("integumentary", ["skin", "integument", "hair", "nail", "region", "body surface"]),
+]
+
+SKIP_PATTERNS = re.compile(
+    r"(label|line|arrow|text|txt|cursor|camera|light|lamp|empty|slice|plane|grid|box|helper|ref|outline|pointer|pin|axis|widget|\.-|_line$|-line$|\.t$)",
+    re.IGNORECASE,
+)
+
+def clean_name(raw: str) -> str:
+    n = re.sub(r"\.\d{3}$", "", raw).strip()
+    side = ""
+    if re.search(r"(\.l|_l| left)$", n, re.I):
+        side = " (Left)"
+        n = re.sub(r"(\.l|_l| left)$", "", n, flags=re.I).strip()
+    elif re.search(r"(\.r|_r| right)$", n, re.I):
+        side = " (Right)"
+        n = re.sub(r"(\.r|_r| right)$", "", n, flags=re.I).strip()
+    n = n.replace("_", " ").replace("-", " ").strip()
+    n = re.sub(r"\s+", " ", n)
+    return (n[:1].upper() + n[1:] if n else "Structure") + side
+
+def get_collection_path(obj):
+    paths = []
+    for col in obj.users_collection:
+        paths.append(col.name)
+    return " / ".join(paths)
+
+def classify(obj, col_path: str) -> str:
+    hay = f"{col_path} {obj.name}".lower()
+    for sys_id, kws in SYSTEM_RULES:
+        if any(k in hay for k in kws):
+            return sys_id
+    return "skeletal"
+
+# Unhide everything so Blender can evaluate & export
+for col in bpy.data.collections:
+    col.hide_viewport = False
+    col.hide_render = False
+for obj in bpy.data.objects:
+    obj.hide_viewport = False
+    obj.hide_render = False
+    obj.hide_set(False)
+
+buckets = {}
+parts_manifest = []
+concepts_map = {}
+
+for obj in list(bpy.data.objects):
+    if obj.type != "MESH" or not obj.data or len(obj.data.polygons) < 4:
+        continue
+    if SKIP_PATTERNS.search(obj.name):
+        continue
+    col_path = get_collection_path(obj)
+    if re.search(r"(label|text|annotation|camera|light|ui|gizmo)", col_path, re.I):
+        continue
+
+    sys_id = classify(obj, col_path)
+    label = clean_name(obj.name)
+    part_id = f"z_{len(parts_manifest)}"
+
+    # Decimate heavy meshes for smooth Android WebGL performance
+    poly_count = len(obj.data.polygons)
+    if poly_count > 2200:
+        mod = obj.modifiers.new(name="MobileDecimate", type="DECIMATE")
+        mod.ratio = max(0.22, min(0.55, 1800.0 / poly_count))
+
+    obj["z_id"] = part_id
+    obj["z_name"] = label
+    obj["z_system"] = sys_id
+
+    buckets.setdefault(sys_id, []).append(obj)
+    base_concept = re.sub(r"\s*\((Left|Right)\)$", "", label)
+    cid = re.sub(r"[^a-z0-9]+", "_", base_concept.lower()).strip("_") or part_id
+    parts_manifest.append({"id": part_id, "conceptId": cid, "name": label, "system": sys_id})
+    concepts_map.setdefault(cid, {"id": cid, "name": base_concept, "elements": []})["elements"].append(part_id)
+
+exported_systems = []
+for sys_id, objs in sorted(buckets.items()):
+    if not objs:
+        continue
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    glb_path = OUT_DIR / f"{sys_id}.glb"
+    bpy.ops.export_scene.gltf(
+        filepath=str(glb_path),
+        export_format="GLB",
+        use_selection=True,
+        export_yup=True,
+        export_apply=True,
+        export_extras=True,
+        export_materials="EXPORT",
+        export_draco_mesh_compression_enable=True,
+        export_draco_mesh_compression_level=6,
+    )
+    size_mb = glb_path.stat().st_size / (1024 * 1024)
+    print(f"Exported {sys_id}.glb: {len(objs)} meshes ({size_mb:.2f} MB)")
+    exported_systems.append({"id": sys_id, "file": f"/models/zanatomy/{sys_id}.glb", "count": len(objs)})
+
+manifest = {
+    "sex": "male",
+    "engine": "zanatomy",
+    "systems": exported_systems,
+    "parts": parts_manifest,
+    "concepts": list(concepts_map.values()),
+}
+(OUT_DIR / "manifest.json").write_text(json.dumps(manifest))
+print(f"Done: {len(parts_manifest)} structures across {len(exported_systems)} systems")

@@ -17,13 +17,30 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Fetch 3D model data & build custom web-atlas UI
+      - name: Install Blender & export Z-Anatomy GLBs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender unzip
+          mkdir -p /tmp/zanatomy
+          curl -fSL -o /tmp/zanatomy/Z-Anatomy.zip \
+            https://raw.githubusercontent.com/Z-Anatomy/Models-of-human-anatomy/master/Z-Anatomy.zip
+          unzip -q /tmp/zanatomy/Z-Anatomy.zip -d /tmp/zanatomy
+          BLEND_FILE=$(find /tmp/zanatomy -iname "*.blend" | head -n 1)
+          echo "Found blend file: $BLEND_FILE"
+          ZANATOMY_OUT="$GITHUB_WORKSPACE/web-atlas/public/models/zanatomy" \
+            blender -b "$BLEND_FILE" --factory-startup -noaudio --python-exit-code 1 \
+            -P "$GITHUB_WORKSPACE/scripts/export_zanatomy.py"
+          ls -lh "$GITHUB_WORKSPACE/web-atlas/public/models/zanatomy"
+
+      - name: Fetch Female model data & build custom web-atlas UI
         run: |
           git clone --depth 1 https://github.com/slorksmo/Human-Atlas.git /tmp/human-atlas-models
           mkdir -p web-atlas/public/models
           cp -r /tmp/human-atlas-models/public/models/. web-atlas/public/models/
           cd web-atlas
           npm ci
+          mkdir -p public/draco
+          cp -r node_modules/three/examples/jsm/libs/draco/gltf/. public/draco/
           npm run build
           rm -rf "$GITHUB_WORKSPACE/src/main/assets/viewer"
           mkdir -p "$GITHUB_WORKSPACE/src/main/assets/viewer"
