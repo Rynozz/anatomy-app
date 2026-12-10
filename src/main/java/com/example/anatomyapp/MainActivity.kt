@@ -74,7 +74,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(webView)
         setContentView(root)
 
-        webView.loadUrl("https://appassets.androidplatform.net/assets/viewer/anatomy-viewer.html")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/viewer/index.html")
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
