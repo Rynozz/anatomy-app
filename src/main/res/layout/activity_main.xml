@@ -34,7 +34,7 @@
         android:backgroundTint="#ff4466"
         android:contentDescription="@string/reset_view"
         android:icon="@android:drawable/ic_menu_revert"
-        app:fabSize="small"
+        app:fabSize="mini"
         android:onClick="onResetViewClicked" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
