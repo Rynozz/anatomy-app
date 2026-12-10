@@ -112,11 +112,12 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     const skullCapIds=new Set(atlas.parts.filter(p=>p.system==='skeletal'&&/\b(frontal|frontale|parietal|parietale|calvaria)\b/i.test(p.name)).map(p=>p.id));
     const selBox=new T.Box3();
     meshesRef.current.forEach((entry:any,id:string)=>{
-      const isSel=selSet.has(id);
-      const isHid=hiddenRef.current.includes(id)&&!isSel;
+      const pid=entry.partId??id;
+      const isSel=selSet.has(pid);
+      const isHid=hiddenRef.current.includes(pid)&&!isSel;
       if(!entryFadeMat)entryFadeMat=new T.MeshStandardMaterial({color:'#8b95a5',transparent:true,opacity:0.16,depthWrite:false,roughness:0.7});
       const layerOk=entry.system!=='muscular'||entry.layer<=layerRef.current||isSel;
-      const skullLift=!fSet&&brainOn&&skullCapIds.has(id);entry.mesh.visible=!isHid&&layerOk&&(fSet?(fSet.has(id)||isSel):(st.isolate?isSel:(visSet.has(entry.system)||isSel)));
+      const skullLift=!fSet&&brainOn&&skullCapIds.has(pid);const hideSinus=skullLift&&/sinus/i.test(entry.name??'');entry.mesh.visible=!isHid&&!hideSinus&&layerOk&&(fSet?(fSet.has(pid)||isSel):(st.isolate?isSel:(visSet.has(entry.system)||isSel)));
       entry.mesh.material=isSel&&hi?hi:(fadeRef.current&&selSet.size>0?entryFadeMat:entry.baseMat);
       if(st.explode>0.001){
         entry.mesh.position.copy(entry.homePos).addScaledVector(entry.dir,st.explode*0.75);
@@ -125,9 +126,15 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
         if(skullLift)entry.mesh.position.add(new T.Vector3(0,0.18,-0.10));
       }
       if(isSel&&st.isolate)selBox.union(new T.Box3().setFromObject(entry.mesh));
+      if(fSet&&fSet.has(pid)&&entry.mesh.visible)focusBox.union(new T.Box3().setFromObject(entry.mesh));
+      if(singleSys&&entry.system===singleSys&&entry.mesh.visible)singleBox.union(new T.Box3().setFromObject(entry.mesh));
     });
     if(st.isolate&&!selBox.isEmpty()){
       applyView(st.view,selBox);
+    }else if(fKey&&!focusBox.isEmpty()&&lastFocusKeyRef.current!==fKey){
+      lastFocusKeyRef.current=fKey;applyView(st.view,focusBox);
+    }else if(singleSys&&!singleBox.isEmpty()&&singleSysRef.current!==singleSys){
+      singleSysRef.current=singleSys;if(singleSys==='brain')singleBox.expandByScalar(0.08);applyView(st.view,singleBox);
     }else if(st.reset!==lastResetRef.current){
       lastResetRef.current=st.reset;
       if(rootRef.current)rootRef.current.rotation.y=0;
@@ -172,7 +179,8 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
           const c=b.getCenter(new T.Vector3());
           const nm=ud.z_name??'';
           const layer=/(trapezius|latissimus|pectoralis major|rectus abdominis|external oblique|deltoid|biceps|triceps|gluteus maximus|rectus femoris|sartorius|gastrocnemius|sternocleidomastoid|frontalis|platysma|epicranius)/i.test(nm)?3:/(serratus|rhomboid|internal oblique|brachialis|vastus|soleus|gluteus medius|teres|hamstring|semitendinosus|semimembranosus|biceps femoris|tibialis|fibularis|extensor|flexor)/i.test(nm)?2:1;
-          meshesRef.current.set(zid,{mesh:obj,system:ud.z_system??sys.id,baseMat:useMat,homePos:obj.position.clone(),dir:c,layer});
+          const mkey=meshesRef.current.has(zid)?`${zid}__${meshesRef.current.size}`:zid;
+          meshesRef.current.set(mkey,{mesh:obj,partId:zid,name:nm,system:ud.z_system??sys.id,baseMat:useMat,homePos:obj.position.clone(),dir:c,layer});
         });
         root.add(gltf.scene);
         loadedSysRef.current.add(sys.id);
