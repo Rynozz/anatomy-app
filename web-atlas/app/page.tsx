@@ -15,7 +15,7 @@ import {
 import {direction,fold,say,type Language} from './i18n';
 
 const initial=(sex:Sex):SceneState=>({
-  explode:0,visible:['skeletal','borrowed'],selected:[],isolate:false,view:'three-quarter',rotate:false,reset:0
+  explode:0,visible:['skeletal','borrowed','muscular'],selected:[],isolate:false,view:'three-quarter',rotate:false,reset:0
 });
 
 type Screen='home'|'viewer';
@@ -52,8 +52,8 @@ const DETAILED_CARDS:{id:string;label:string;keywords:string[];systems?:SystemId
   {id:'liver',label:'Liver & Gallbladder',keywords:['liver','gallbladder','hepatic','bile'],systems:['digestive']},
   {id:'stomach',label:'Stomach & GI',keywords:['stomach','duodenum','esophagus','intestine'],systems:['digestive']},
   {id:'eye',label:'Eye',keywords:['eye','optic','retina','cornea','lens','orbicularis oculi'],systems:['sensory']},
-  {id:'spine',label:'Vertebral Column',keywords:['vertebra','sacrum','coccyx','intervertebral'],systems:['skeletal','borrowed']},
-  {id:'skull',label:'Skull & Cranium',keywords:['skull','cranium','mandible','maxilla','frontal bone','parietal','temporal','occipital'],systems:['skeletal','borrowed']},
+  {id:'spine',label:'Vertebral Column',keywords:['vertebra','sacrum','coccyx','intervertebral'],systems:['skeletal','borrowed','muscular']},
+  {id:'skull',label:'Skull & Cranium',keywords:['skull','cranium','mandible','maxilla','frontal bone','parietal','temporal','occipital'],systems:['skeletal','borrowed','muscular']},
   {id:'pancreas',label:'Pancreas',keywords:['pancreas','pancreatic'],systems:['digestive','endocrine']},
   {id:'thyroid',label:'Thyroid Gland',keywords:['thyroid','parathyroid'],systems:['endocrine']},
   {id:'spleen',label:'Spleen & Lymph',keywords:['spleen','lymph','thymus'],systems:['lymphatic']},
@@ -128,7 +128,7 @@ function SystemGlyph({id}:{id:SystemId}){
 export default function Home(){
   const [screen,setScreen]=useState<Screen>('home');
   const [modelsOpen,setModelsOpen]=useState(false);
-  const [modelTab,setModelTab]=useState<ModelTab>('female');
+  const [modelTab,setModelTab]=useState<ModelTab>('male');
   const [recentsOpen,setRecentsOpen]=useState(false);
   const [toolsOpen,setToolsOpen]=useState(false);
   const [searchOpen,setSearchOpen]=useState(false);
@@ -136,7 +136,7 @@ export default function Home(){
   const [quizOpen,setQuizOpen]=useState(false);
   const [aboutOpen,setAboutOpen]=useState(false);
 
-  const [sex,setSex]=useState<Sex>('female');
+  const [sex,setSex]=useState<Sex>('male');
   const [language]=useState<Language>('en');
   const t=(phrase:Parameters<typeof say>[1])=>say(language,phrase);
   const name=(text:string)=>term(text,language);
@@ -147,7 +147,7 @@ export default function Home(){
   },[language]);
 
   const [atlas,setAtlas]=useState<Atlas|ZAtlas|null>(null);
-  const [state,setState]=useState<SceneState>(()=>initial('female'));
+  const [state,setState]=useState<SceneState>(()=>initial('male'));
   const [progress,setProgress]=useState(0);
   const [error,setError]=useState('');
   const [details,setDetails]=useState(false);
@@ -270,7 +270,7 @@ export default function Home(){
     setScreen('viewer');
     setDetails(false);
     const act:PendingAction=card.id==='full'
-      ?{systems:['skeletal','borrowed'],view:'front',isolate:false}
+      ?{systems:['skeletal','borrowed','muscular'],view:'front',isolate:false}
       :{keywords:card.keywords,view:card.view??'front',isolate:true};
     if(targetSex!==sex){
       setSex(targetSex);
@@ -512,7 +512,7 @@ export default function Home(){
                 <label>Quick Presets</label>
                 <div className="preset-grid">
                   <button className="chip-btn" onClick={restoreFullBody}>Full Body</button>
-                  <button className="chip-btn" onClick={()=>setState(s=>({...s,visible:['skeletal','borrowed'],isolate:false,selected:[]}))}>Skeleton</button>
+                  <button className="chip-btn" onClick={()=>setState(s=>({...s,visible:['skeletal','borrowed','muscular'],isolate:false,selected:[]}))}>Skeleton</button>
                   <button className="chip-btn" onClick={()=>setState(s=>({...s,visible:['cardiac','respiratory','digestive','urinary','brain'],isolate:false,selected:[]}))}>Organs</button>
                   <button className="chip-btn" onClick={()=>setState(s=>({...s,rotate:!s.rotate}))}>
                     {state.rotate?<Pause size={13}/>:<RotateCw size={13}/>} {state.rotate?'Pause':'Rotate'}

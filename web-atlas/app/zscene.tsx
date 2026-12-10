@@ -21,7 +21,26 @@ interface Props {
   onError:(msg:string)=>void;
 }
 
-const SYS_COLOR:Record<string,string>=Object.fromEntries(SYSTEMS.map(s=>[s.id,s.color]));
+const SYS_COLOR:Record<string,string>={
+  ...Object.fromEntries(SYSTEMS.map(s=>[s.id,s.color])),
+  skeletal:'#e6decb', borrowed:'#e6decb', connective:'#d5cfc2',
+  muscular:'#9e3b36', arterial:'#c93636', venous:'#3566b8',
+  nervous:'#e8c958', brain:'#d8a0aa', cardiac:'#a6343a',
+  respiratory:'#c9878e', digestive:'#b8836b', urinary:'#9c6654', lymphatic:'#6ea87d'
+};
+
+function makeFiberMap(){
+  const c=document.createElement('canvas');c.width=128;c.height=128;
+  const ctx=c.getContext('2d');if(!ctx)return null;
+  ctx.fillStyle='#808080';ctx.fillRect(0,0,128,128);
+  for(let x=0;x<128;x+=2){
+    const v=105+Math.floor(Math.sin(x*0.9)*28+(x%4===0?18:-12));
+    ctx.fillStyle=`rgb(${v},${v},${v})`;ctx.fillRect(x,0,2,128);
+  }
+  const tex=new T.CanvasTexture(c);
+  tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(6,6);
+  return tex;
+}
 
 export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError}:Props){
   const hostRef=useRef<HTMLDivElement>(null);
@@ -98,7 +117,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError}:
       try{
         const gltf=await loader.loadAsync(sys.file);
         const sysColor=new T.Color(SYS_COLOR[sys.id]??'#dfd8c8');
-        const sysMat=new T.MeshStandardMaterial({color:sysColor,roughness:0.52,metalness:0.04});
+        const isM=sys.id==='muscular',isB=sys.id==='skeletal'||sys.id==='connective';const fiber=isM?makeFiberMap():null;const sysMat=new T.MeshStandardMaterial({color:sysColor,roughness:isM?0.42:isB?0.38:0.48,metalness:isM?0.06:0.03,bumpMap:fiber,bumpScale:isM?0.015:0});
         const box=new T.Box3();
         gltf.scene.traverse(obj=>{
           if(!(obj instanceof T.Mesh))return;
