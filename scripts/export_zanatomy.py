@@ -1,5 +1,6 @@
 import bpy, json, os, re
 from pathlib import Path
+from mathutils import Vector
 
 OUT_DIR = Path(os.environ.get("ZANATOMY_OUT", "web-atlas/public/models/zanatomy"))
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -18,13 +19,13 @@ SYSTEM_RULES = [
     ("reproductive", ["reproduct", "genital", "testis", "prostate", "epididym", "seminal", "penis", "scrot"]),
     ("sensory", ["eye", "ear", "cochlea", "retina", "optic", "olfact", "sclera", "cornea", "lens", "tympan", "ossicle"]),
     ("connective", ["joint", "ligament", "cartilag", "capsule", "bursa", "fascia", "tendon", "aponeuro", "menisc", "disc", "disk", "symphys", "membrane", "retinac"]),
-    ("muscular", ["muscl", "muscul", "bicep", "tricep", "deltoid", "pectoral", "glute", "quadricep", "hamstring", "gastrocnem", "soleus", "trapezius", "latissimus", "rectus", "oblique", "masseter", "temporalis", "flexor", "extensor", "adductor", "abductor", "rotator"]),
+    ("muscular", ["muscular", "myolog", "vastus", "sartorius", "gracilis", "brachialis", "psoas", "iliacus", "serratus", "rhomboid", "teres", "tibialis", "fibularis", "peroneus", "pronator", "supinator", "muscl", "muscul", "bicep", "tricep", "deltoid", "pectoral", "glute", "quadricep", "hamstring", "gastrocnem", "soleus", "trapezius", "latissimus", "rectus", "oblique", "masseter", "temporalis", "flexor", "extensor", "adductor", "abductor", "rotator"]),
     ("skeletal", ["skelet", "bone", "skull", "cranium", "vertebra", "rib", "sternum", "pelvi", "femur", "tibia", "fibula", "humerus", "radius", "ulna", "scapula", "clavicle", "patella", "carpal", "tarsal", "phalan", "sacrum", "coccyx", "mandible", "maxilla", "os ", "ossa"]),
     ("integumentary", ["skin", "integument", "hair", "nail", "region", "body surface"]),
 ]
 
 SKIP_PATTERNS = re.compile(
-    r"(label|line|arrow|text|txt|cursor|camera|light|lamp|empty|slice|plane|grid|box|helper|ref|outline|pointer|pin|axis|widget|\.-|_line$|-line$|\.t$)",
+    r"(label|line|arrow|text|txt|cursor|camera|light|lamp|empty|slice|plane|grid|box|helper|ref|outline|pointer|pin|axis|widget|system|movement|general|how to|menu|shortcut|title|icon|cross|\.-|_line$|-line$|\.t$)",
     re.IGNORECASE,
 )
 
@@ -55,6 +56,15 @@ for obj in bpy.data.objects:
     obj.hide_render = False
     obj.hide_set(False)
 
+parent_map = {ch: col for col in bpy.data.collections for ch in col.children}
+def full_col_path(obj):
+    out = []
+    for c in obj.users_collection:
+        seen = set()
+        while c and c not in seen:
+            seen.add(c); out.append(c.name); c = parent_map.get(c)
+    return " / ".join(out)
+
 vl_objs = set(bpy.context.view_layer.objects)
 buckets = {}
 parts_manifest = []
@@ -63,10 +73,11 @@ concepts_map = {}
 for obj in list(bpy.data.objects):
     if obj not in vl_objs or obj.type != "MESH" or not obj.data or len(obj.data.polygons) < 4:
         continue
-    if SKIP_PATTERNS.search(obj.name):
+    bb = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
+    if SKIP_PATTERNS.search(obj.name) or obj.name.isupper() or abs(sum(v.x for v in bb)/8.0) > 0.62:
         continue
-    col_path = " / ".join(c.name for c in obj.users_collection)
-    if re.search(r"(label|text|annotation|camera|light|ui|gizmo)", col_path, re.I):
+    col_path = full_col_path(obj)
+    if re.search(r"(label|text|annotation|camera|light|ui|gizmo|movement|general|how to|menu|arrow)", col_path, re.I):
         continue
     hay = f"{col_path} {obj.name}".lower()
     sys_id = "skeletal"
