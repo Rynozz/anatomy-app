@@ -92,7 +92,7 @@ for obj in list(bpy.data.objects):
     xs = [v.x for v in bb]; ys = [v.y for v in bb]; zs = [v.z for v in bb]
     dx, dy, dz = max(xs)-min(xs), max(ys)-min(ys), max(zs)-min(zs)
     cx = sum(xs) / 8.0
-    if SKIP_PATTERNS.search(obj.name) or obj.name.isupper() or abs(cx) > 0.62 or max(xs) < -0.41 or (dy < 0.005 and abs(cx) > 0.22):
+    if SKIP_PATTERNS.search(obj.name) or obj.name.isupper() or abs(cx) > 0.62 or max(xs) < -0.48 or min(xs) > 0.48 or (dy < 0.012 and dx > 0.04 and abs(cx) > 0.25):
         continue
     col_path = full_col_path(obj)
     if re.search(r"(label|text|annotation|camera|light|ui|gizmo|movement|general|how to|menu|arrow)", col_path, re.I):
