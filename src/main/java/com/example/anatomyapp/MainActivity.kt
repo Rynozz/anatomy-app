@@ -15,6 +15,9 @@ import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.webkit.WebViewAssetLoader
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.GZIPOutputStream
 
 class MainActivity : AppCompatActivity() {
 
@@ -31,24 +34,36 @@ class MainActivity : AppCompatActivity() {
             .addPathHandler("/") { rawPath ->
                 val path = rawPath.trimStart('/').ifEmpty { "index.html" }
                 try {
-                    val stream = assets.open("viewer/$path")
-                    val mime = when {
-                        path.endsWith(".html") -> "text/html"
-                        path.endsWith(".js") || path.endsWith(".mjs") -> "application/javascript"
-                        path.endsWith(".css") -> "text/css"
-                        path.endsWith(".json") -> "application/json"
-                        path.endsWith(".svg") -> "image/svg+xml"
-                        path.endsWith(".png") -> "image/png"
-                        path.endsWith(".jpg") || path.endsWith(".jpeg") -> "image/jpeg"
-                        path.endsWith(".wasm") -> "application/wasm"
-                        path.endsWith(".glb") -> "model/gltf-binary"
-                        path.endsWith(".gltf") -> "model/gltf+json"
-                        else -> "application/octet-stream"
+                    val (stream, mime) = if (path.endsWith(".gz")) {
+                        val raw = assets.open("viewer/${path.removeSuffix(".gz")}").use { it.readBytes() }
+                        val baos = ByteArrayOutputStream()
+                        GZIPOutputStream(baos).use { it.write(raw) }
+                        Pair(ByteArrayInputStream(baos.toByteArray()), "application/gzip")
+                    } else {
+                        val m = when {
+                            path.endsWith(".html") -> "text/html"
+                            path.endsWith(".js") || path.endsWith(".mjs") -> "application/javascript"
+                            path.endsWith(".css") -> "text/css"
+                            path.endsWith(".json") -> "application/json"
+                            path.endsWith(".svg") -> "image/svg+xml"
+                            path.endsWith(".png") -> "image/png"
+                            path.endsWith(".jpg") || path.endsWith(".jpeg") -> "image/jpeg"
+                            path.endsWith(".wasm") -> "application/wasm"
+                            path.endsWith(".glb") -> "model/gltf-binary"
+                            path.endsWith(".gltf") -> "model/gltf+json"
+                            else -> "application/octet-stream"
+                        }
+                        Pair(assets.open("viewer/$path"), m)
                     }
                     val encoding = if (mime.startsWith("text/") || mime.contains("javascript") || mime.contains("json") || mime.contains("svg")) "UTF-8" else null
-                    val resp = WebResourceResponse(mime, encoding, stream)
-                    resp.responseHeaders = mapOf("Access-Control-Allow-Origin" to "*")
-                    resp
+                    WebResourceResponse(
+                        mime,
+                        encoding,
+                        200,
+                        "OK",
+                        mapOf("Access-Control-Allow-Origin" to "*"),
+                        stream
+                    )
                 } catch (e: Exception) {
                     null
                 }
