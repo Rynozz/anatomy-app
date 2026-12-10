@@ -23,7 +23,7 @@ interface Props {
   hiddenIds?:string[];
   female?:boolean;
   muscleLayer?:number;
-  slicePct?:number;focusIds?:string[];heartCut?:boolean;
+  slicePct?:number;focusIds?:string[];heartCut?:boolean;heartCut?:boolean;
 }
 
 let entryFadeMat:T.MeshStandardMaterial|null=null;
@@ -109,7 +109,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     const fKey=fList.length>0?`${fList.length}:${fList[0]}`:'';
     const focusBox=new T.Box3();
     const singleSys=(!fSet&&(visSet.has('brain')||(visSet.size===1&&visSet.has('cardiac'))))?(visSet.has('brain')?'brain':'cardiac'):'';
-    const singleBox=new T.Box3();heartZRef.current={minZ:99,maxZ:-99};
+    const singleBox=new T.Box3();heartZRef.current={minZ:99,maxZ:-99};heartZRef.current={minZ:99,maxZ:-99};
     const brainOn=visSet.has('brain');
     const skullCapIds=new Set(atlas.parts.filter(p=>p.system==='skeletal'&&/\b(frontal|frontale|parietal|parietale|calvaria)\b/i.test(p.name)).map(p=>p.id));
     const selBox=new T.Box3();
@@ -130,6 +130,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
       if(isSel&&st.isolate)selBox.union(new T.Box3().setFromObject(entry.mesh));
       if(fSet&&fSet.has(pid)&&entry.mesh.visible)focusBox.union(new T.Box3().setFromObject(entry.mesh));
       if(singleSys&&entry.system===singleSys&&entry.mesh.visible)singleBox.union(new T.Box3().setFromObject(entry.mesh));
+      if(entry.system==='cardiac'&&entry.mesh.visible){const cb=new T.Box3().setFromObject(entry.mesh);if(!cb.isEmpty())heartZRef.current={minZ:Math.min(heartZRef.current.minZ,cb.min.z),maxZ:Math.max(heartZRef.current.maxZ,cb.max.z)};}
       if(entry.system==='cardiac'&&entry.mesh.visible){const cb=new T.Box3().setFromObject(entry.mesh);if(!cb.isEmpty())heartZRef.current={minZ:Math.min(heartZRef.current.minZ,cb.min.z),maxZ:Math.max(heartZRef.current.maxZ,cb.max.z)};}
     });
     if(st.isolate&&!selBox.isEmpty()){

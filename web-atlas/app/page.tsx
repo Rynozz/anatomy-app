@@ -8,7 +8,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {
   Activity,Bookmark,Brain,ChevronLeft,ChevronRight,Compass,Focus,
   HelpCircle,Home as HomeIcon,Info,Layers3,Pause,RotateCcw,RotateCw,
-  Scissors,Search,Sparkles,Volume2,X
+  Scissors,Scissors,Search,Sparkles,Volume2,X
 } from 'lucide-react';
 import AnatomyScene from './scene';
 import ZAnatomyScene,{type ZAtlas} from './zscene';
