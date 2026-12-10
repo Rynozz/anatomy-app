@@ -80,7 +80,8 @@ for obj in list(bpy.data.objects):
     if re.search(r"(label|text|annotation|camera|light|ui|gizmo|movement|general|how to|menu|arrow)", col_path, re.I):
         continue
     cp, nm = col_path.lower(), obj.name.lower()
-    if "muscul" in cp or "muscle" in cp: sys_id = "muscular"
+    if "fascia" in nm or "fasciae" in cp: sys_id = "connective"
+    elif "muscul" in cp or "muscle" in cp: sys_id = "muscular"
     elif "skelet" in cp or "bone" in cp: sys_id = "skeletal"
     elif any(k in cp for k in ("joint","ligament","fascia","bursa","cartilag")): sys_id = "connective"
     elif "lymph" in cp: sys_id = "lymphatic"
