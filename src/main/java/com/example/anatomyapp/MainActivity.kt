@@ -50,6 +50,13 @@ class MainActivity : AppCompatActivity() {
 
         window.statusBarColor = Color.parseColor("#000000")
         window.navigationBarColor = Color.parseColor("#000000")
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            val disp = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) display else @Suppress("DEPRECATION") windowManager.defaultDisplay
+            disp?.supportedModes
+                ?.filter { it.physicalWidth == disp.mode.physicalWidth && it.physicalHeight == disp.mode.physicalHeight }
+                ?.maxByOrNull { it.refreshRate }
+                ?.let { best -> window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId } }
+        }
 
         val assetLoader = WebViewAssetLoader.Builder()
             .addPathHandler("/") { rawPath ->

@@ -191,10 +191,10 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
   useEffect(()=>{
     const el=hostRef.current;
     if(!el)return;
-    const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+    const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',powerPreference:'high-performance'});
     rendererRef.current=renderer;
     renderer.localClippingEnabled=true;
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
     renderer.setClearColor('#000000');
     renderer.outputColorSpace=T.SRGBColorSpace;
     renderer.toneMapping=T.ACESFilmicToneMapping;
