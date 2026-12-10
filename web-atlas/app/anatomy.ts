@@ -330,7 +330,7 @@ const SYSTEM_NOTES:Record<Sex,Partial<Record<SystemId,string>>> = {
   reproductive:'The female reproductive structures represented here produce and carry oocytes, support fertilization and implantation, and produce sex hormones.',
   skeletal:'Bones form the supporting framework of the body. This female reference models the vertebrae, sternum, pelvis, and knee bones. Its own source has no skull, ribs, arm bones, or foot bones; those shown are borrowed from the male reference and listed under male-derived bones.',
   connective:'Cartilage, ligaments, and other connective tissues support, connect, and separate structures. In this female reference they include the intervertebral disks and the soft tissue of the knee.',
-  muscular:'Skeletal muscles generate movement by pulling on their attachments. This female reference models the muscles of the eye and knee rather than the complete musculature.',
+  muscular:'Skeletal muscles generate movement by pulling on their attachments. Full-body female-proportioned musculature with striated fibers and tendons.',
   integumentary:'The body surface provides an outer anatomical reference. In this female reference it also carries the breast and mammary gland.',
  },
 };

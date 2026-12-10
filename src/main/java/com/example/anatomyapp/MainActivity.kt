@@ -3,6 +3,9 @@ package com.example.anatomyapp
 import android.annotation.SuppressLint
 import android.graphics.Color
 import android.os.Bundle
+import android.speech.tts.TextToSpeech
+import android.webkit.JavascriptInterface
+import java.util.Locale
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
@@ -22,13 +25,30 @@ import java.util.zip.GZIPOutputStream
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
+    private var tts: TextToSpeech? = null
+
+    inner class TtsBridge {
+        @JavascriptInterface
+        fun speak(text: String) {
+            runOnUiThread {
+                tts?.stop()
+                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "atlas_tts")
+            }
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                tts?.language = Locale.US
+                tts?.setSpeechRate(0.92f)
+            }
+        }
 
-        window.statusBarColor = Color.parseColor("#11151D")
-        window.navigationBarColor = Color.parseColor("#11151D")
+        window.statusBarColor = Color.parseColor("#000000")
+        window.navigationBarColor = Color.parseColor("#000000")
 
         val assetLoader = WebViewAssetLoader.Builder()
             .addPathHandler("/") { rawPath ->
@@ -71,7 +91,7 @@ class MainActivity : AppCompatActivity() {
             .build()
 
         val root = FrameLayout(this).apply {
-            setBackgroundColor(Color.parseColor("#11151D"))
+            setBackgroundColor(Color.parseColor("#000000"))
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -79,7 +99,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         webView = WebView(this).apply {
-            setBackgroundColor(Color.parseColor("#11151D"))
+            setBackgroundColor(Color.parseColor("#000000"))
             setLayerType(View.LAYER_TYPE_HARDWARE, null)
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,

@@ -560,7 +560,7 @@ export default function Home(){
                     <span className="sys-dot" style={{background:system?.color??'#3CD2C2'}}/>
                     {system?systemName(system.id,language):'Anatomy'}
                   </div>
-                  <div style={{display:'flex',alignItems:'center',gap:8}}><h3>{name(chosen.name)}</h3><button className='speak-btn' aria-label='Pronounce' onClick={()=>{try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(name(chosen.name));u.rate=0.9;window.speechSynthesis.speak(u);}catch{}}}><Volume2 size={16}/></button></div>
+                  <div style={{display:'flex',alignItems:'center',gap:8}}><h3>{name(chosen.name)}</h3><button className='speak-btn' aria-label='Pronounce' onClick={()=>{const t=name(chosen.name);const a=(window as any).AndroidTTS;if(a?.speak){a.speak(t);}else{try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=0.9;window.speechSynthesis.speak(u);}catch{}}}}><Volume2 size={16}/></button></div>
                 </div>
                 <button className="icon-btn sm" onClick={()=>setDetails(false)}><X size={18}/></button>
               </div>

@@ -187,7 +187,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     rendererRef.current=renderer;
     renderer.localClippingEnabled=true;
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-    renderer.setClearColor('#0F131A');
+    renderer.setClearColor('#000000');
     renderer.outputColorSpace=T.SRGBColorSpace;
     renderer.toneMapping=T.ACESFilmicToneMapping;
     renderer.toneMappingExposure=1.18;

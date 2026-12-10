@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Anatomy 3D Viewer</string>
+    <string name="app_name">Atlas 3D</string>
     <string name="action_search">Search</string>
     <string name="action_favorite">Favorite</string>
     <string name="reset_view">Reset View</string>
@@ -18,6 +18,6 @@
     <string name="skip">Skip</string>
     <string name="restart">Restart</string>
     <string name="share">Share</string>
-    <string name="about">About Anatomy 3D Viewer</string>
+    <string name="about">About Atlas 3D</string>
     <string name="developer">Developed with Android &amp; Three.js</string>
 </resources>
