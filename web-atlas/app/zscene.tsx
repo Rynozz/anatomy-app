@@ -90,7 +90,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     if(!cam||!ctrl)return;
     const c=targetBox?targetBox.getCenter(new T.Vector3()):centerRef.current.clone();
     const s=targetBox?targetBox.getSize(new T.Vector3()):new T.Vector3(0.6,1.8,0.4);
-    const asp=Math.max(cam.aspect||0.5,0.45);const half=Math.max(s.y*0.5,s.x*0.5/asp);const dist=Math.max(half/Math.tan((cam.fov*Math.PI)/360)*1.45,Math.max(s.x,s.y,s.z)*2.4,0.28);
+    const asp=Math.max(cam.aspect||0.5,0.45);const half=Math.max(s.y*0.5,s.x*0.5/asp);const dist=Math.max(half/Math.tan((cam.fov*Math.PI)/360)*1.18,Math.max(s.x,s.y,s.z)*1.75,0.06);
     ctrl.target.copy(c);
     if(view==='back')cam.position.set(c.x,c.y,c.z-dist);
     else if(view==='side')cam.position.set(c.x+dist,c.y,c.z);
@@ -108,7 +108,9 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     const fSet=fList.length>0?new Set(fList):null;
     const fKey=fList.length>0?`${fList.length}:${fList[0]}`:'';
     const focusBox=new T.Box3();
-    const CUTS=['respiratory','digestive','urinary','cardiac','brain','reproductive'];
+    const CUTS=['respiratory','digestive','urinary','cardiac','brain','reproductive','endocrine'];
+    const chestOpen=visSet.has('skeletal')&&!visSet.has('muscular')&&(visSet.has('cardiac')||visSet.has('respiratory')||visSet.has('digestive'));
+    const ribCapIds=chestOpen?new Set(atlas.parts.filter(p=>p.system==='skeletal'&&/\b(sternum|xiphoid|manubrium|costal|rib [1-7]|1st rib|2nd rib|3rd rib|4th rib|5th rib|6th rib|7th rib)\b/i.test(p.name)).map(p=>p.id)):new Set<string>();
     const activeCuts=CUTS.filter(c=>visSet.has(c as SystemId));
     const singleSys=(!fSet&&activeCuts.length===1&&!visSet.has('muscular')&&!visSet.has('connective'))?activeCuts[0]:'';
     const singleBox=new T.Box3();heartZRef.current={minZ:99,maxZ:-99};heartZRef.current={minZ:99,maxZ:-99};
@@ -128,6 +130,12 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
       }else{
         entry.mesh.position.copy(entry.homePos);
         if(skullLift)entry.mesh.position.add(new T.Vector3(0,0.18,-0.10));
+        else if(chestOpen&&ribCapIds.has(pid)){
+          const nm=entry.name??'';
+          const sx=/\(left\)/i.test(nm)?0.14:/\(right\)/i.test(nm)?-0.14:0;
+          const sy=/sternum|xiphoid|manubrium/i.test(nm)?0.18:0.04;
+          entry.mesh.position.add(new T.Vector3(sx,sy,0.12));
+        }
       }
       if(isSel&&st.isolate)selBox.union(new T.Box3().setFromObject(entry.mesh));
       if(fSet&&fSet.has(pid)&&entry.mesh.visible)focusBox.union(new T.Box3().setFromObject(entry.mesh));
@@ -267,7 +275,9 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
       raycaster.setFromCamera(pointer,camera);
       const vis:T.Object3D[]=[];
       meshesRef.current.forEach((e:any)=>{if(e.mesh.visible)vis.push(e.mesh);});
-      const hits=raycaster.intersectObjects(vis,false);
+      const rawHits=raycaster.intersectObjects(vis,false);
+      const pls=rendererRef.current?.clippingPlanes??[];
+      const hits=pls.length?rawHits.filter(h=>pls.every(pl=>pl.distanceToPoint(h.point)>=0)):rawHits;
       if(hits.length>0){
         const zid=(hits[0].object.userData as {z_id?:string}).z_id;
         if(zid)onSelectRef.current(zid);

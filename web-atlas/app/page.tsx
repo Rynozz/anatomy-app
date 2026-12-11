@@ -6,7 +6,7 @@ import {flushSync} from 'react-dom';
 import {registerAtlasTools} from './agent-tools';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {
-  Activity,Bookmark,Brain,ChevronLeft,ChevronRight,Compass,Focus,
+  Activity,ArrowLeft,Bookmark,Brain,ChevronLeft,ChevronRight,Compass,Focus,
   HelpCircle,Home as HomeIcon,Info,Layers3,Pause,RotateCcw,RotateCw,
   Scissors,Search,Sparkles,Volume2,X
 } from 'lucide-react';
@@ -159,6 +159,7 @@ export default function Home(){
   const [hiddenIds,setHiddenIds]=useState<string[]>([]);
   const [focusIds,setFocusIds]=useState<string[]>([]);
   const [heartCut,setHeartCut]=useState(false);
+  const [prevRoute,setPrevRoute]=useState<'home'|'models'>('home');
   const [muscleLayer,setMuscleLayer]=useState(3);
   const [slicePct,setSlicePct]=useState(100);
   const [query,setQuery]=useState('');
@@ -226,6 +227,10 @@ export default function Home(){
   useEffect(()=>{if(!atlas||'engine' in atlas)return;return registerAtlasTools(atlas,c=>flushSync(()=>choose(c)));},[atlas]);
 
   const choosePart=(id:string)=>{
+    if(state.selected.includes(id)){
+      setState(s=>({...s,selected:s.selected.filter(x=>x!==id),isolate:false}));
+      setDetails(false);setChosen(null);return;
+    }
     const p=parts.get(id);
     if(!p)return;
     const c:Concept={id:p.conceptId,name:p.name,elements:[id]};
@@ -276,7 +281,7 @@ export default function Home(){
 
   const openRegion=(targetSex:Sex,card:RegionCard)=>{
     setActiveRegion(card.id);
-    setModelsOpen(false);
+    setPrevRoute('models');setModelsOpen(false);
     setScreen('viewer');
     setDetails(false);
     const act:PendingAction=card.id==='full'
@@ -294,7 +299,7 @@ export default function Home(){
 
   const openDetailed=(card:typeof DETAILED_CARDS[number])=>{
     setActiveRegion(card.id);
-    setModelsOpen(false);
+    setPrevRoute('models');setModelsOpen(false);
     setScreen('viewer');
     setDetails(false);
     setFadeOthers(false);
@@ -492,9 +497,10 @@ export default function Home(){
       {screen==='viewer'&&(
         <>
           <div className="viewer-topbar">
-            <button className="glass-pill" onClick={()=>{setDetails(false);setToolsOpen(false);setQuizOpen(false);setScreen('home');}}>
-              <HomeIcon size={17}/><span>Home</span>
-            </button>
+            <div style={{display:'flex',alignItems:'center',gap:8}}>
+              <button className="glass-icon" aria-label="Back" title="Back" onClick={()=>{setDetails(false);setToolsOpen(false);setQuizOpen(false);if(prevRoute==='models'){setModelsOpen(true);}else{setScreen('home');}}}><ArrowLeft size={17}/></button>
+              <button className="glass-icon" aria-label="Home" title="Home" onClick={()=>{setDetails(false);setToolsOpen(false);setQuizOpen(false);setPrevRoute('home');setScreen('home');}}><HomeIcon size={17}/></button>
+            </div>
             <div className="viewer-top-right">{hiddenIds.length>0&&<button className="glass-pill teal-text" onClick={()=>setHiddenIds([])}>Unhide ({hiddenIds.length})</button>}
               <button className="glass-pill" onClick={()=>setSearchOpen(true)}><Search size={17}/><span>Search</span></button>
               <button className="glass-icon" onClick={()=>setAboutOpen(true)} aria-label="Info"><Info size={17}/></button>
@@ -553,7 +559,7 @@ export default function Home(){
             </aside>
           )}
 
-          {!details&&(<div className='layer-stepper'>{(()=>{const cuts:SystemId[]=['respiratory','digestive','urinary','cardiac','brain','reproductive'];const n=cuts.filter(c=>state.visible.includes(c)).length;return !state.visible.includes('skeletal')&&!state.visible.includes('muscular')&&!state.visible.includes('connective')&&(n===1||['heart','brain','lungs','kidney','liver','stomach','pancreas'].includes(activeRegion));})()&&(<button className={`layer-step-btn ${heartCut?'active':''}`} aria-label='Cut Organ' title='Cut Organ' onClick={()=>setHeartCut(c=>!c)}><Scissors size={15}/></button>)}<button className={`layer-step-btn ${state.rotate?'active':''}`} aria-label='Auto Rotate' onClick={()=>setState(st=>({...st,rotate:!st.rotate}))}>{state.rotate?<Pause size={15}/>:<RotateCw size={15}/>}</button>{state.visible.includes('muscular')&&(<><button className='layer-step-btn' disabled={muscleLayer>=3} onClick={()=>setMuscleLayer(l=>Math.min(3,l+1))}>+</button><span className='layer-step-lbl'>L{muscleLayer}/3</span><button className='layer-step-btn' disabled={muscleLayer<=1} onClick={()=>setMuscleLayer(l=>Math.max(1,l-1))}>−</button></>)}</div>)}
+          {!details&&(<div className='layer-stepper'>{(()=>{const cuts:SystemId[]=['respiratory','digestive','urinary','cardiac','brain','reproductive','endocrine'];const n=cuts.filter(c=>state.visible.includes(c)).length;return !state.visible.includes('skeletal')&&!state.visible.includes('muscular')&&!state.visible.includes('connective')&&(n===1||['heart','brain','lungs','kidney','liver','stomach','pancreas'].includes(activeRegion));})()&&(<button className={`layer-step-btn ${heartCut?'active':''}`} aria-label='Cut Organ' title='Cut Organ' onClick={()=>setHeartCut(c=>!c)}><Scissors size={15}/></button>)}<button className={`layer-step-btn ${state.rotate?'active':''}`} aria-label='Auto Rotate' onClick={()=>setState(st=>({...st,rotate:!st.rotate}))}>{state.rotate?<Pause size={15}/>:<RotateCw size={15}/>}</button>{state.visible.includes('muscular')&&(<><button className='layer-step-btn' disabled={muscleLayer>=3} onClick={()=>setMuscleLayer(l=>Math.min(3,l+1))}>+</button><span className='layer-step-lbl'>L{muscleLayer}/3</span><button className='layer-step-btn' disabled={muscleLayer<=1} onClick={()=>setMuscleLayer(l=>Math.max(1,l-1))}>−</button></>)}</div>)}
 
           {/* Bottom Scrollable System Bar (matching Complete Anatomy) */}
           <nav className="bottom-sysbar" aria-label="Anatomy Systems">
