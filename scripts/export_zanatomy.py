@@ -17,7 +17,7 @@ SYSTEM_RULES = [
     ("urinary", ["urinar", "kidney", "renal", "ren ", "ureter", "bladder", "urethra"]),
     ("endocrine", ["endocrin", "thyroid", "adrenal", "suprarenal", "pituitary", "pineal"]),
     ("reproductive", ["reproduct", "genital", "testis", "prostate", "epididym", "seminal", "penis", "scrot"]),
-    ("sensory", ["eye", "ear", "cochlea", "retina", "optic", "olfact", "sclera", "cornea", "lens", "tympan", "ossicle"]),
+    ("sensory", ["eye", "bulbus", "ocul", "iris", "choroid", "ciliar", "vitre", "lacrim", "conjunctiv", "macula", "pupil", "ear", "cochlea", "retina", "optic", "olfact", "sclera", "cornea", "lens", "tympan", "ossicle"]),
     ("connective", ["joint", "ligament", "cartilag", "capsule", "bursa", "fascia", "mening", "dura", "arachnoid", "falx", "tentorium", "tendon", "aponeuro", "menisc", "disc", "disk", "symphys", "membrane", "retinac"]),
     ("muscular", ["muscular", "myolog", "vastus", "sartorius", "gracilis", "brachialis", "psoas", "iliacus", "serratus", "rhomboid", "teres", "tibialis", "fibularis", "peroneus", "pronator", "supinator", "muscl", "muscul", "bicep", "tricep", "deltoid", "pectoral", "glute", "quadricep", "hamstring", "gastrocnem", "soleus", "trapezius", "latissimus", "rectus", "oblique", "masseter", "temporalis", "flexor", "extensor", "adductor", "abductor", "rotator"]),
     ("skeletal", ["skelet", "bone", "skull", "cranium", "vertebra", "rib", "sternum", "pelvi", "femur", "tibia", "fibula", "humerus", "radius", "ulna", "scapula", "clavicle", "patella", "carpal", "tarsal", "phalan", "sacrum", "coccyx", "mandible", "maxilla", "os ", "ossa"]),
