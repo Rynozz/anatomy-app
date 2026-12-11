@@ -840,7 +840,7 @@ export default function Home(){
               <div>
                 <h3 style={{margin:0,fontSize:'20px',fontWeight:700,color:'#F8FAFC'}}>Atlas 3D</h3>
                 <div style={{fontSize:'12px',color:'#94A3B8',marginTop:2}}>Clinical 3D Human Anatomy</div>
-                <span className="about-ver-pill">APK v1.1.0 · Build 2 · Offline</span>
+                <span className="about-ver-pill">APK v1.2.0 · Build 3 · Offline</span>
               </div>
             </div>
             <div className="about-stats-grid">
