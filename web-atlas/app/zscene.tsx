@@ -108,7 +108,9 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     const fSet=fList.length>0?new Set(fList):null;
     const fKey=fList.length>0?`${fList.length}:${fList[0]}`:'';
     const focusBox=new T.Box3();
-    const singleSys=(!fSet&&(visSet.has('brain')||(visSet.size===1&&visSet.has('cardiac'))))?(visSet.has('brain')?'brain':'cardiac'):'';
+    const CUTS=['respiratory','digestive','urinary','cardiac','brain','reproductive'];
+    const activeCuts=CUTS.filter(c=>visSet.has(c as SystemId));
+    const singleSys=(!fSet&&activeCuts.length===1&&!visSet.has('muscular')&&!visSet.has('connective'))?activeCuts[0]:'';
     const singleBox=new T.Box3();heartZRef.current={minZ:99,maxZ:-99};heartZRef.current={minZ:99,maxZ:-99};
     const brainOn=visSet.has('brain');
     const skullCapIds=new Set(atlas.parts.filter(p=>p.system==='skeletal'&&/\b(frontal|frontale|parietal|parietale|calvaria)\b/i.test(p.name)).map(p=>p.id));
@@ -138,7 +140,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     }else if(fKey&&!focusBox.isEmpty()&&lastFocusKeyRef.current!==fKey){
       lastFocusKeyRef.current=fKey;applyView(st.view,focusBox);
     }else if(singleSys&&!singleBox.isEmpty()&&singleSysRef.current!==singleSys){
-      singleSysRef.current=singleSys;if(singleSys==='brain')singleBox.expandByScalar(0.08);applyView(st.view,singleBox);
+      singleSysRef.current=singleSys;if(singleSys==='brain'||visSet.has('skeletal'))singleBox.expandByScalar(visSet.has('skeletal')?0.14:0.08);applyView(st.view,singleBox);
     }else if(st.reset!==lastResetRef.current){
       lastResetRef.current=st.reset;
       if(rootRef.current)rootRef.current.rotation.y=0;
@@ -158,7 +160,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
       try{
         const gltf=await loader.loadAsync(sys.file);
         const sysColor=new T.Color(SYS_COLOR[sys.id]??'#dfd8c8');
-        const isM=sys.id==='muscular',isB=sys.id==='skeletal'||sys.id==='connective';const fiber=isM?makeFiberMap():null;const sysMat=new T.MeshStandardMaterial({color:isM?'#a34338':sysColor,roughness:isM?0.44:isB?0.36:0.48,metalness:isM?0.05:0.03,bumpMap:fiber,bumpScale:isM?0.022:0,side:sys.id==='cardiac'?T.DoubleSide:T.FrontSide});const tendonMat=new T.MeshStandardMaterial({color:'#dcd7cc',roughness:0.34,metalness:0.06});
+        const isM=sys.id==='muscular',isB=sys.id==='skeletal'||sys.id==='connective';const fiber=isM?makeFiberMap():null;const sysMat=new T.MeshStandardMaterial({color:isM?'#a34338':sysColor,roughness:isM?0.44:isB?0.36:0.48,metalness:isM?0.05:0.03,bumpMap:fiber,bumpScale:isM?0.022:0,side:['cardiac','respiratory','digestive','urinary','brain','reproductive'].includes(sys.id)?T.DoubleSide:T.FrontSide});const tendonMat=new T.MeshStandardMaterial({color:'#dcd7cc',roughness:0.34,metalness:0.06});
         const box=new T.Box3();
         gltf.scene.updateMatrixWorld(true);
         if(bodyMedXRef.current===null){

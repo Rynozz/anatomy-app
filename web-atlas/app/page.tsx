@@ -330,6 +330,7 @@ export default function Home(){
         ?s.visible.filter(v=>!ids.includes(v))
         :[...new Set([...s.visible,...ids])];
       if(!active&&item.id==='brain'){next=['skeletal','brain'];}
+      if(item.id==='skeletal'&&!active)setHeartCut(false);
       if(!active&&item.id==='cardiac'){next=['cardiac'];}
       return{...s,visible:next,isolate:false};
     });
