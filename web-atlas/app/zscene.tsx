@@ -309,15 +309,21 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     }
     ensureSystemsLoaded([...needed]);
     if(rootRef.current)rootRef.current.scale.set(female?0.93:1,female?0.96:1,female?0.95:1);
+    syncVisuals();
     if(rendererRef.current){
-      if(slicePct<100){
+      if(heartCut){
+        const {minZ,maxZ}=heartZRef.current;
+        clipPlaneRef.current.normal.set(0,0,-1);
+        clipPlaneRef.current.constant=(maxZ>minZ)?(minZ+(maxZ-minZ)*0.52):0;
+        rendererRef.current.clippingPlanes=[clipPlaneRef.current];
+      }else if(slicePct<100){
+        clipPlaneRef.current.normal.set(0,-1,0);
         const {minY,maxY}=boundsRef.current;
         clipPlaneRef.current.constant=minY+(maxY-minY)*(slicePct/100);
         rendererRef.current.clippingPlanes=[clipPlaneRef.current];
       }else{rendererRef.current.clippingPlanes=[];}
     }
-    syncVisuals();
-  },[state,atlas,fade,hiddenIds,female,muscleLayer,slicePct]);
+  },[state,atlas,fade,hiddenIds,female,muscleLayer,slicePct,focusIds,heartCut]);
 
   return <div ref={hostRef} className="viewport"/>;
 }

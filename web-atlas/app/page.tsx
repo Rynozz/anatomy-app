@@ -8,7 +8,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {
   Activity,Bookmark,Brain,ChevronLeft,ChevronRight,Compass,Focus,
   HelpCircle,Home as HomeIcon,Info,Layers3,Pause,RotateCcw,RotateCw,
-  Scissors,Scissors,Search,Sparkles,Volume2,X
+  Scissors,Search,Sparkles,Volume2,X
 } from 'lucide-react';
 import AnatomyScene from './scene';
 import ZAnatomyScene,{type ZAtlas} from './zscene';
@@ -553,7 +553,7 @@ export default function Home(){
             </aside>
           )}
 
-          {!details&&(<div className='layer-stepper'><button className={`layer-step-btn ${state.rotate?'active':''}`} aria-label='Auto Rotate' onClick={()=>setState(st=>({...st,rotate:!st.rotate}))}>{state.rotate?<Pause size={15}/>:<RotateCw size={15}/>}</button>{state.visible.includes('muscular')&&(<><button className='layer-step-btn' disabled={muscleLayer>=3} onClick={()=>setMuscleLayer(l=>Math.min(3,l+1))}>+</button><span className='layer-step-lbl'>L{muscleLayer}/3</span><button className='layer-step-btn' disabled={muscleLayer<=1} onClick={()=>setMuscleLayer(l=>Math.max(1,l-1))}>−</button></>)}</div>)}
+          {!details&&(<div className='layer-stepper'>{(()=>{const cuts:SystemId[]=['respiratory','digestive','urinary','cardiac','brain','reproductive'];const n=cuts.filter(c=>state.visible.includes(c)).length;return !state.visible.includes('skeletal')&&!state.visible.includes('muscular')&&!state.visible.includes('connective')&&(n===1||['heart','brain','lungs','kidney','liver','stomach','pancreas'].includes(activeRegion));})()&&(<button className={`layer-step-btn ${heartCut?'active':''}`} aria-label='Cut Organ' title='Cut Organ' onClick={()=>setHeartCut(c=>!c)}><Scissors size={15}/></button>)}<button className={`layer-step-btn ${state.rotate?'active':''}`} aria-label='Auto Rotate' onClick={()=>setState(st=>({...st,rotate:!st.rotate}))}>{state.rotate?<Pause size={15}/>:<RotateCw size={15}/>}</button>{state.visible.includes('muscular')&&(<><button className='layer-step-btn' disabled={muscleLayer>=3} onClick={()=>setMuscleLayer(l=>Math.min(3,l+1))}>+</button><span className='layer-step-lbl'>L{muscleLayer}/3</span><button className='layer-step-btn' disabled={muscleLayer<=1} onClick={()=>setMuscleLayer(l=>Math.max(1,l-1))}>−</button></>)}</div>)}
 
           {/* Bottom Scrollable System Bar (matching Complete Anatomy) */}
           <nav className="bottom-sysbar" aria-label="Anatomy Systems">
