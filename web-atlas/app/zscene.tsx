@@ -90,7 +90,10 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     if(!cam||!ctrl)return;
     const c=targetBox?targetBox.getCenter(new T.Vector3()):centerRef.current.clone();
     const s=targetBox?targetBox.getSize(new T.Vector3()):new T.Vector3(0.6,1.8,0.4);
-    const asp=Math.max(cam.aspect||0.5,0.45);const half=Math.max(s.y*0.5,s.x*0.5/asp);const dist=Math.max(half/Math.tan((cam.fov*Math.PI)/360)*1.18*zoomMult,Math.max(s.x,s.y,s.z)*1.75*zoomMult,0.04);
+    const asp=Math.max(cam.aspect||0.5,0.45);
+    const half=Math.max(s.y*0.5,s.x*0.5/asp);
+    const fitDist=(half/Math.tan((cam.fov*Math.PI)/360))*1.28*zoomMult;
+    const dist=Math.max(fitDist,Math.max(s.x,s.y,s.z)*1.15*zoomMult,0.045);
     ctrl.target.copy(c);
     if(view==='back')cam.position.set(c.x,c.y,c.z-dist);
     else if(view==='side')cam.position.set(c.x+dist,c.y,c.z);
@@ -146,8 +149,14 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     });
     if(st.isolate&&!selBox.isEmpty()){
       applyView(st.view,selBox);
-    }else if(fKey&&!focusBox.isEmpty()&&lastFocusKeyRef.current!==fKey){
-      lastFocusKeyRef.current=fKey;applyView(st.view,focusBox,0.62);
+    }else if(fKey&&!focusBox.isEmpty()){
+      const allReady=[...visSet].every(sid=>loadedSysRef.current.has(sid));
+      const fullKey=`${fKey}:${allReady?'1':'0'}`;
+      if(lastFocusKeyRef.current!==fullKey){
+        lastFocusKeyRef.current=fullKey;
+        framedRef.current=true;
+        applyView(st.view,focusBox,0.92);
+      }
     }else if(singleSys&&!singleBox.isEmpty()&&singleSysRef.current!==singleSys){
       singleSysRef.current=singleSys;if(singleSys==='brain'||visSet.has('skeletal'))singleBox.expandByScalar(visSet.has('skeletal')?0.14:0.08);applyView(st.view,singleBox);
     }else if(st.reset!==lastResetRef.current){
@@ -199,7 +208,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
         });
         root.add(gltf.scene);
         loadedSysRef.current.add(sys.id);
-        if(!framedRef.current&&!box.isEmpty()){
+        if(!framedRef.current&&focusRef.current.length===0&&!box.isEmpty()){
           framedRef.current=true;
           const center=box.getCenter(new T.Vector3());
           centerRef.current.copy(center);
@@ -250,7 +259,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     const camera=new T.PerspectiveCamera(36,(el.clientWidth||window.innerWidth)/(el.clientHeight||window.innerHeight),0.02,40);
     cameraRef.current=camera;
     const controls=new OrbitControls(camera,renderer.domElement);
-    controls.enableDamping=true;controls.dampingFactor=0.07;controls.minDistance=0.12;controls.maxDistance=8;
+    controls.enableDamping=true;controls.dampingFactor=0.07;controls.minDistance=0.03;controls.maxDistance=8;
     controlsRef.current=controls;
 
     const root=new T.Group();scene.add(root);rootRef.current=root;
