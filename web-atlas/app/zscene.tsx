@@ -85,12 +85,12 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
   const singleSysRef=useRef('');
   const hiMatRef=useRef<T.MeshStandardMaterial|null>(null);
 
-  const applyView=(view:SceneState['view'],targetBox?:T.Box3)=>{
+  const applyView=(view:SceneState['view'],targetBox?:T.Box3,zoomMult=1)=>{
     const cam=cameraRef.current,ctrl=controlsRef.current;
     if(!cam||!ctrl)return;
     const c=targetBox?targetBox.getCenter(new T.Vector3()):centerRef.current.clone();
     const s=targetBox?targetBox.getSize(new T.Vector3()):new T.Vector3(0.6,1.8,0.4);
-    const asp=Math.max(cam.aspect||0.5,0.45);const half=Math.max(s.y*0.5,s.x*0.5/asp);const dist=Math.max(half/Math.tan((cam.fov*Math.PI)/360)*1.18,Math.max(s.x,s.y,s.z)*1.75,0.06);
+    const asp=Math.max(cam.aspect||0.5,0.45);const half=Math.max(s.y*0.5,s.x*0.5/asp);const dist=Math.max(half/Math.tan((cam.fov*Math.PI)/360)*1.18*zoomMult,Math.max(s.x,s.y,s.z)*1.75*zoomMult,0.04);
     ctrl.target.copy(c);
     if(view==='back')cam.position.set(c.x,c.y,c.z-dist);
     else if(view==='side')cam.position.set(c.x+dist,c.y,c.z);
@@ -109,7 +109,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     const fKey=fList.length>0?`${fList.length}:${fList[0]}`:'';
     const focusBox=new T.Box3();
     const CUTS=['respiratory','digestive','urinary','cardiac','brain','reproductive','endocrine'];
-    const chestOpen=visSet.has('skeletal')&&!visSet.has('muscular')&&(visSet.has('cardiac')||visSet.has('respiratory')||visSet.has('digestive'));
+    const chestOpen=false;
     const ribCapIds=chestOpen?new Set(atlas.parts.filter(p=>p.system==='skeletal'&&/\b(sternum|xiphoid|manubrium|costal|rib [1-7]|1st rib|2nd rib|3rd rib|4th rib|5th rib|6th rib|7th rib)\b/i.test(p.name)).map(p=>p.id)):new Set<string>();
     const activeCuts=CUTS.filter(c=>visSet.has(c as SystemId));
     const singleSys=(!fSet&&activeCuts.length===1&&!visSet.has('muscular')&&!visSet.has('connective'))?activeCuts[0]:'';
@@ -123,7 +123,8 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
       const isHid=hiddenRef.current.includes(pid)&&!isSel;
       if(!entryFadeMat)entryFadeMat=new T.MeshStandardMaterial({color:'#8b95a5',transparent:true,opacity:0.16,depthWrite:false,roughness:0.7});
       const layerOk=entry.system!=='muscular'||entry.layer<=layerRef.current||isSel;
-      const skullLift=!fSet&&brainOn&&skullCapIds.has(pid);const hideSinus=skullLift&&/sinus/i.test(entry.name??'');entry.mesh.visible=!isHid&&!hideSinus&&layerOk&&(fSet?(fSet.has(pid)||isSel):(st.isolate?isSel:(visSet.has(entry.system)||isSel)));
+      const isMalePart=femaleRef.current&&/\b(penis|penile|testis|testes|testicular|scrotum|scrotal|epididymis|ductus deferens|vas deferens|prostate|prostatic|seminal vesicle|bulbourethral|corpus cavernosum|corpus spongiosum|glans penis|prepuce|foreskin|spermatic cord|cremaster|ejaculatory duct)\b/i.test(entry.name??'');
+      const skullLift=!fSet&&brainOn&&skullCapIds.has(pid);const hideSinus=skullLift&&/sinus/i.test(entry.name??'');entry.mesh.visible=!isMalePart&&!isHid&&!hideSinus&&layerOk&&(fSet?(fSet.has(pid)||isSel):(st.isolate?isSel:(visSet.has(entry.system)||isSel)));
       entry.mesh.material=isSel&&hi?hi:(fadeRef.current&&selSet.size>0?entryFadeMat:entry.baseMat);
       if(st.explode>0.001){
         entry.mesh.position.copy(entry.homePos).addScaledVector(entry.dir,st.explode*0.75);
@@ -146,7 +147,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     if(st.isolate&&!selBox.isEmpty()){
       applyView(st.view,selBox);
     }else if(fKey&&!focusBox.isEmpty()&&lastFocusKeyRef.current!==fKey){
-      lastFocusKeyRef.current=fKey;applyView(st.view,focusBox);
+      lastFocusKeyRef.current=fKey;applyView(st.view,focusBox,0.62);
     }else if(singleSys&&!singleBox.isEmpty()&&singleSysRef.current!==singleSys){
       singleSysRef.current=singleSys;if(singleSys==='brain'||visSet.has('skeletal'))singleBox.expandByScalar(visSet.has('skeletal')?0.14:0.08);applyView(st.view,singleBox);
     }else if(st.reset!==lastResetRef.current){

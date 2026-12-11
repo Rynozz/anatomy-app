@@ -186,7 +186,7 @@ export default function Home(){
     const abort=new AbortController();
     setProgress(0);setError('');setAtlas(null);setChosen(null);setDetails(false);
     setState(initial(sex));
-    (true?fetch('/models/zanatomy/manifest.json',{signal:abort.signal}).then(r=>r.ok?r.json():fetch(edition('male').manifest,{signal:abort.signal}).then(r2=>r2.json())):fetch(edition(sex).manifest,{signal:abort.signal}).then(r=>{if(!r.ok)throw new Error(say(language,'catalogueError'));return r.json();}))
+    (true?fetch('/models/zanatomy/manifest.json',{signal:abort.signal}).then(r=>r.ok?r.json():fetch(edition(sex).manifest,{signal:abort.signal}).then(r2=>r2.json())):fetch(edition(sex).manifest,{signal:abort.signal}).then(r=>{if(!r.ok)throw new Error(say(language,'catalogueError'));return r.json();}))
       .then(data=>setAtlas({...data,sex} as Atlas|ZAtlas))
       .catch(e=>{if(e.name!=='AbortError')setError(e.message);});
     return()=>abort.abort();
@@ -336,7 +336,6 @@ export default function Home(){
         :[...new Set([...s.visible,...ids])];
       if(!active&&item.id==='brain'){next=['skeletal','brain'];}
       if(item.id==='skeletal'&&!active)setHeartCut(false);
-      if(!active&&item.id==='cardiac'){next=['cardiac'];}
       return{...s,visible:next,isolate:false};
     });
   };
