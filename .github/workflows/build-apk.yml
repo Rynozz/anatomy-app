@@ -13,7 +13,7 @@ jobs:
           node-version: '22'
       - name: Export Z-Anatomy GLBs
         run: |
-          sudo apt-get update && sudo apt-get install -y blender unzip python3-numpy
+          sudo rm -f /etc/apt/sources.list.d/microsoft* /etc/apt/sources.list.d/*microsoft* && (sudo apt-get update || true) && sudo apt-get install -y blender unzip python3-numpy
           mkdir -p /tmp/zanatomy
           curl -fSL -o /tmp/zanatomy/Z-Anatomy.zip https://raw.githubusercontent.com/Z-Anatomy/Models-of-human-anatomy/master/Z-Anatomy.zip
           unzip -q /tmp/zanatomy/Z-Anatomy.zip -d /tmp/zanatomy
