@@ -79,6 +79,8 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
   const cameraRef=useRef<T.PerspectiveCamera|null>(null);
   const controlsRef=useRef<OrbitControls|null>(null);
   const centerRef=useRef<T.Vector3>(new T.Vector3(0,0.9,0));
+  const camGoalPosRef=useRef<T.Vector3|null>(null);
+  const camGoalTargetRef=useRef<T.Vector3|null>(null);
   const framedRef=useRef(false);
   const lastResetRef=useRef(-1);
   const lastFocusKeyRef=useRef('');
@@ -94,12 +96,21 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     const half=Math.max(s.y*0.5,s.x*0.5/asp);
     const fitDist=(half/Math.tan((cam.fov*Math.PI)/360))*1.28*zoomMult;
     const dist=Math.max(fitDist,Math.max(s.x,s.y,s.z)*1.15*zoomMult,0.045);
-    ctrl.target.copy(c);
-    if(view==='back')cam.position.set(c.x,c.y,c.z-dist);
-    else if(view==='side')cam.position.set(c.x+dist,c.y,c.z);
-    else if(view==='front')cam.position.set(c.x,c.y,c.z+dist);
-    else cam.position.set(c.x+dist*0.38,c.y+dist*0.08,c.z+dist*0.92);
-    ctrl.update();
+    const goalPos=new T.Vector3();
+    if(view==='back')goalPos.set(c.x,c.y,c.z-dist);
+    else if(view==='side')goalPos.set(c.x+dist,c.y,c.z);
+    else if(view==='front')goalPos.set(c.x,c.y,c.z+dist);
+    else goalPos.set(c.x+dist*0.38,c.y+dist*0.08,c.z+dist*0.92);
+    if(!framedRef.current){
+      ctrl.target.copy(c);
+      cam.position.copy(goalPos);
+      camGoalPosRef.current=null;
+      camGoalTargetRef.current=null;
+      ctrl.update();
+    }else{
+      camGoalTargetRef.current=c.clone();
+      camGoalPosRef.current=goalPos;
+    }
   };
 
   const syncVisuals=()=>{
@@ -141,9 +152,12 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
           entry.mesh.position.add(new T.Vector3(sx,sy,0.12));
         }
       }
-      if(isSel&&st.isolate)selBox.union(new T.Box3().setFromObject(entry.mesh));
-      if(fSet&&fSet.has(pid)&&entry.mesh.visible)focusBox.union(new T.Box3().setFromObject(entry.mesh));
-      if(singleSys&&entry.system===singleSys&&entry.mesh.visible)singleBox.union(new T.Box3().setFromObject(entry.mesh));
+      if((isSel&&st.isolate)||(fSet&&fSet.has(pid)&&entry.mesh.visible)||(singleSys&&entry.system===singleSys&&entry.mesh.visible)){
+        if(!entry.cachedBox)entry.cachedBox=new T.Box3().setFromObject(entry.mesh);
+        if(isSel&&st.isolate)selBox.union(entry.cachedBox);
+        if(fSet&&fSet.has(pid)&&entry.mesh.visible)focusBox.union(entry.cachedBox);
+        if(singleSys&&entry.system===singleSys&&entry.mesh.visible)singleBox.union(entry.cachedBox);
+      }
       if(entry.system==='cardiac'&&entry.mesh.visible){const cb=new T.Box3().setFromObject(entry.mesh);if(!cb.isEmpty())heartZRef.current={minZ:Math.min(heartZRef.current.minZ,cb.min.z),maxZ:Math.max(heartZRef.current.maxZ,cb.max.z)};}
       if(entry.system==='cardiac'&&entry.mesh.visible){const cb=new T.Box3().setFromObject(entry.mesh);if(!cb.isEmpty())heartZRef.current={minZ:Math.min(heartZRef.current.minZ,cb.min.z),maxZ:Math.max(heartZRef.current.maxZ,cb.max.z)};}
     });
@@ -178,7 +192,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
       try{
         const gltf=await loader.loadAsync(sys.file);
         const sysColor=new T.Color(SYS_COLOR[sys.id]??'#dfd8c8');
-        const isM=sys.id==='muscular',isB=sys.id==='skeletal'||sys.id==='connective';const fiber=isM?makeFiberMap():null;const sysMat=new T.MeshStandardMaterial({color:isM?'#a34338':sysColor,roughness:isM?0.44:isB?0.36:0.48,metalness:isM?0.05:0.03,bumpMap:fiber,bumpScale:isM?0.022:0,side:['cardiac','respiratory','digestive','urinary','brain','reproductive'].includes(sys.id)?T.DoubleSide:T.FrontSide});const tendonMat=new T.MeshStandardMaterial({color:'#dcd7cc',roughness:0.34,metalness:0.06});
+        const isM=sys.id==='muscular',isB=sys.id==='skeletal'||sys.id==='connective';const sysMat=new T.MeshStandardMaterial({color:isM?'#a34338':sysColor,roughness:isM?0.46:isB?0.36:0.48,metalness:isM?0.04:0.03,side:['cardiac','respiratory','digestive','urinary','brain','reproductive'].includes(sys.id)?T.DoubleSide:T.FrontSide});const tendonMat=new T.MeshStandardMaterial({color:'#dcd7cc',roughness:0.34,metalness:0.06});
         const box=new T.Box3();
         gltf.scene.updateMatrixWorld(true);
         if(bodyMedXRef.current===null){
@@ -242,7 +256,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',powerPreference:'high-performance'});
     rendererRef.current=renderer;
     renderer.localClippingEnabled=true;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));
     renderer.setClearColor('#000000');
     renderer.outputColorSpace=T.SRGBColorSpace;
     renderer.toneMapping=T.ACESFilmicToneMapping;
@@ -276,7 +290,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
 
     const raycaster=new T.Raycaster(),pointer=new T.Vector2();
     let downX=0,downY=0,downT=0;
-    const onDown=(e:PointerEvent)=>{downX=e.clientX;downY=e.clientY;downT=Date.now();};
+    const onDown=(e:PointerEvent)=>{downX=e.clientX;downY=e.clientY;downT=Date.now();camGoalPosRef.current=null;camGoalTargetRef.current=null;};
     const onUp=(e:PointerEvent)=>{
       if(Math.hypot(e.clientX-downX,e.clientY-downY)>9||Date.now()-downT>450)return;
       const rect=renderer.domElement.getBoundingClientRect();
@@ -306,6 +320,16 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     const tick=()=>{
       raf=requestAnimationFrame(tick);
       if(stateRef.current.rotate&&rootRef.current)rootRef.current.rotation.y+=0.004;
+      if(camGoalPosRef.current&&camGoalTargetRef.current){
+        camera.position.lerp(camGoalPosRef.current,0.16);
+        controls.target.lerp(camGoalTargetRef.current,0.16);
+        if(camera.position.distanceToSquared(camGoalPosRef.current)<1e-6&&controls.target.distanceToSquared(camGoalTargetRef.current)<1e-6){
+          camera.position.copy(camGoalPosRef.current);
+          controls.target.copy(camGoalTargetRef.current);
+          camGoalPosRef.current=null;
+          camGoalTargetRef.current=null;
+        }
+      }
       controls.update();
       renderer.render(scene,camera);
     };

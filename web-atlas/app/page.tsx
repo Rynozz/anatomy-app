@@ -55,7 +55,7 @@ const DETAILED_CARDS:{id:string;label:string;keywords:string[];systems?:SystemId
   {id:'kidney',label:'Kidney & Urinary',keywords:['kidney','ureter','bladder','nephron'],systems:['urinary']},
   {id:'liver',label:'Liver & Gallbladder',keywords:['liver','gallbladder','hepatic','bile'],systems:['digestive']},
   {id:'stomach',label:'Stomach & GI',keywords:['stomach','duodenum','esophagus','intestine'],systems:['digestive']},
-  {id:'eye',label:'Eye',keywords:['eye','eyeball','bulbus oculi','optic','retina','cornea','lens','iris','sclera','choroid','ciliary','vitreous','lacrimal','superior rectus','inferior rectus','medial rectus','lateral rectus','superior oblique','inferior oblique'],systems:['sensory','nervous','muscular']},
+  {id:'eye',label:'Eye',keywords:['eye','eyeball','bulbus oculi','retina','cornea','lens','iris','sclera','choroid','ciliary','vitreous'],systems:['sensory']},
   {id:'spine',label:'Vertebral Column',keywords:['vertebra','sacrum','coccyx','intervertebral'],systems:['skeletal']},
   {id:'skull',label:'Skull & Cranium',keywords:['skull','cranium','mandible','maxilla','frontal bone','parietal','temporal','occipital'],systems:['skeletal']},
   {id:'pancreas',label:'Pancreas',keywords:['pancreas','pancreatic'],systems:['digestive','endocrine']},
@@ -312,7 +312,7 @@ export default function Home(){
         if(card.id==='heart')return p.system==='cardiac'||/heart|pericard|coronar|atrium|ventricle|auricle|pulmonary trunk|superior vena cava|inferior vena cava|ascending aorta/.test(n);
         if(card.id==='brain')return p.system==='brain';
         if(card.id==='kidney')return p.system==='urinary';
-        if(card.id==='eye')return p.system==='sensory'||(sysSet.has(p.system)&&kws.some(k=>n.includes(k)));
+        if(card.id==='eye')return p.system==='sensory'&&!/ear|cochlea|vestibul|tympan|malleus|incus|stapes|auditory|semicircular|auricle|pinna|ossicle/i.test(n);
         return (sysSet.size===0||sysSet.has(p.system))&&kws.some(k=>n.includes(k));
       });
       const list=matched.length>0?matched:atlas.parts.filter(p=>sysSet.has(p.system));
