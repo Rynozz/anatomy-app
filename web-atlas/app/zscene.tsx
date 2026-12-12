@@ -55,6 +55,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
   const focusRef=useRef(focusIds);focusRef.current=focusIds;
   const heartCutRef=useRef(heartCut);heartCutRef.current=heartCut;
   const heartZRef=useRef<{minZ:number;maxZ:number}>({minZ:-0.1,maxZ:0.1});
+  const brainXRef=useRef<{minX:number;maxX:number}>({minX:-0.1,maxX:0.1});
   const rendererRef=useRef<T.WebGLRenderer|null>(null);
   const boundsRef=useRef<{minY:number;maxY:number}>({minY:0,maxY:1.8});
   const bodyMedXRef=useRef<number|null>(null);
@@ -127,7 +128,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     const ribCapIds=chestOpen?new Set(atlas.parts.filter(p=>p.system==='skeletal'&&/\b(sternum|xiphoid|manubrium|costal|rib [1-7]|1st rib|2nd rib|3rd rib|4th rib|5th rib|6th rib|7th rib)\b/i.test(p.name)).map(p=>p.id)):new Set<string>();
     const activeCuts=CUTS.filter(c=>visSet.has(c as SystemId));
     const singleSys=(!fSet&&activeCuts.length===1&&!visSet.has('muscular')&&!visSet.has('connective'))?activeCuts[0]:'';
-    const singleBox=new T.Box3();heartZRef.current={minZ:99,maxZ:-99};heartZRef.current={minZ:99,maxZ:-99};
+    const singleBox=new T.Box3();heartZRef.current={minZ:99,maxZ:-99};brainXRef.current={minX:99,maxX:-99};
     const brainOn=visSet.has('brain');
     const skullCapIds=new Set(atlas.parts.filter(p=>p.system==='skeletal'&&/\b(frontal|frontale|parietal|parietale|calvaria)\b/i.test(p.name)).map(p=>p.id));
     const selBox=new T.Box3();
@@ -159,7 +160,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
         if(singleSys&&entry.system===singleSys&&entry.mesh.visible)singleBox.union(entry.cachedBox);
       }
       if(entry.system==='cardiac'&&entry.mesh.visible){const cb=new T.Box3().setFromObject(entry.mesh);if(!cb.isEmpty())heartZRef.current={minZ:Math.min(heartZRef.current.minZ,cb.min.z),maxZ:Math.max(heartZRef.current.maxZ,cb.max.z)};}
-      if(entry.system==='cardiac'&&entry.mesh.visible){const cb=new T.Box3().setFromObject(entry.mesh);if(!cb.isEmpty())heartZRef.current={minZ:Math.min(heartZRef.current.minZ,cb.min.z),maxZ:Math.max(heartZRef.current.maxZ,cb.max.z)};}
+      if(entry.system==='brain'&&entry.mesh.visible){const bb=new T.Box3().setFromObject(entry.mesh);if(!bb.isEmpty())brainXRef.current={minX:Math.min(brainXRef.current.minX,bb.min.x),maxX:Math.max(brainXRef.current.maxX,bb.max.x)};}
     });
     if(st.isolate&&!selBox.isEmpty()){
       applyView(st.view,selBox);
@@ -356,9 +357,17 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
     syncVisuals();
     if(rendererRef.current){
       if(heartCut){
-        const {minZ,maxZ}=heartZRef.current;
-        clipPlaneRef.current.normal.set(0,0,-1);
-        clipPlaneRef.current.constant=(maxZ>minZ)?(minZ+(maxZ-minZ)*0.52):0;
+        const isBrainCut=state.visible.includes('brain')&&!state.visible.includes('cardiac');
+        if(isBrainCut){
+          const {minX,maxX}=brainXRef.current;
+          const midX=(maxX>minX)?(minX+maxX)*0.5:0;
+          clipPlaneRef.current.normal.set(-1,0,0);
+          clipPlaneRef.current.constant=midX;
+        }else{
+          const {minZ,maxZ}=heartZRef.current;
+          clipPlaneRef.current.normal.set(0,0,-1);
+          clipPlaneRef.current.constant=(maxZ>minZ)?(minZ+(maxZ-minZ)*0.52):0;
+        }
         rendererRef.current.clippingPlanes=[clipPlaneRef.current];
       }else if(slicePct<100){
         clipPlaneRef.current.normal.set(0,-1,0);
