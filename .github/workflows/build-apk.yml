@@ -30,7 +30,7 @@ jobs:
           rm -rf "$GITHUB_WORKSPACE/src/main/assets/viewer" && mkdir -p "$GITHUB_WORKSPACE/src/main/assets/viewer"
           cp -r dist/. "$GITHUB_WORKSPACE/src/main/assets/viewer/"
           find "$GITHUB_WORKSPACE/src/main/assets/viewer" -type f \( -name "*.gz" -o -name "*.br" \) -delete
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           java-version: '17'
           distribution: 'temurin'
