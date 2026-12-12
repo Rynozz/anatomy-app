@@ -49,7 +49,7 @@ const REGION_CARDS:RegionCard[]=[
 ];
 
 const DETAILED_CARDS:{id:string;label:string;keywords:string[];systems?:SystemId[]}[]=[
-  {id:'heart',label:'Heart',keywords:['heart','ventricle','atrium','pericardium','myocardium'],systems:['cardiac']},
+  {id:'heart',label:'Heart',keywords:['heart','ventricle','atrium','pericardium','myocardium'],systems:['cardiac','muscular']},
   {id:'brain',label:'Brain',keywords:['brain','cerebr','cerebell','brainstem','hippocampus','thalamus'],systems:['brain']},
   {id:'lungs',label:'Lungs & Bronchi',keywords:['lung','bronch','trachea','larynx'],systems:['respiratory']},
   {id:'kidney',label:'Kidney & Urinary',keywords:['kidney','ureter','bladder','nephron'],systems:['urinary']},
@@ -309,7 +309,7 @@ export default function Home(){
       const sysSet=new Set(card.systems??[]);
       const matched=atlas.parts.filter(p=>{
         const n=p.name.toLowerCase();
-        if(card.id==='heart')return p.system==='cardiac'||/heart|pericard|coronar|atrium|ventricle|auricle|pulmonary trunk|superior vena cava|inferior vena cava|ascending aorta/.test(n);
+        if(card.id==='heart')return !/fourth ventricle|third ventricle|lateral ventricle|cerebral aqueduct|choroid plexus|tela choroidea/.test(n)&&(p.system==='cardiac'||/heart|myocard|epicard|endocard|pericard|coronar|atrium|ventricle|auricle|chordae|papillar|tricuspid|mitral|bicuspid|semilunar|pulmonary trunk|superior vena cava|inferior vena cava|ascending aorta|arch of aorta/.test(n));
         if(card.id==='brain')return p.system==='brain';
         if(card.id==='kidney')return p.system==='urinary';
         if(card.id==='eye')return (p.system==='nervous'||p.system==='sensory')&&/eyeball|cornea|lens|iris|pupil|retina|sclera|choroid|ciliary|vitreous|anterior chamber|posterior chamber|macula|fovea|conjunctiva|lacrimal/i.test(n)&&!/nucleus|nerve|tract|ganglion|artery|vein/i.test(n);
