@@ -139,7 +139,8 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
       if(!entryFadeMat)entryFadeMat=new T.MeshStandardMaterial({color:'#8b95a5',transparent:true,opacity:0.16,depthWrite:false,roughness:0.7});
       const layerOk=entry.system!=='muscular'||entry.layer<=layerRef.current||isSel;
       const isMalePart=femaleRef.current&&/\b(penis|penile|testis|testes|testicular|scrotum|scrotal|epididymis|ductus deferens|vas deferens|prostate|prostatic|seminal vesicle|bulbourethral|corpus cavernosum|corpus spongiosum|glans penis|prepuce|foreskin|spermatic cord|cremaster|ejaculatory duct)\b/i.test(entry.name??'');
-      const skullLift=!fSet&&brainOn&&skullCapIds.has(pid);const hideSinus=skullLift&&/sinus/i.test(entry.name??'');entry.mesh.visible=!isMalePart&&!isHid&&!hideSinus&&layerOk&&(fSet?(fSet.has(pid)||isSel):(st.isolate?isSel:(visSet.has(entry.system)||isSel)));
+      const skullLift=!fSet&&brainOn&&skullCapIds.has(pid);const hideSinus=skullLift&&/sinus/i.test(entry.name??'');const isStrayVentricle = entry.system==='cardiac'&&/\bventricle\b|fourth ventricle|third ventricle|lateral ventricle|cerebral aqueduct/i.test(entry.name??'');
+      entry.mesh.visible=!isMalePart&&!isHid&&!hideSinus&&!isStrayVentricle&&layerOk&&(fSet?(fSet.has(pid)||isSel):(st.isolate?isSel:(visSet.has(entry.system)||isSel)));
       entry.mesh.material=isSel&&hi?hi:(fadeRef.current&&selSet.size>0?entryFadeMat:entry.baseMat);
       if(st.explode>0.001){
         entry.mesh.position.copy(entry.homePos).addScaledVector(entry.dir,st.explode*0.75);
@@ -159,7 +160,14 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
         if(fSet&&fSet.has(pid)&&entry.mesh.visible)focusBox.union(entry.cachedBox);
         if(singleSys&&entry.system===singleSys&&entry.mesh.visible)singleBox.union(entry.cachedBox);
       }
-      if(entry.system==='cardiac'&&entry.mesh.visible){const cb=new T.Box3().setFromObject(entry.mesh);if(!cb.isEmpty())heartZRef.current={minZ:Math.min(heartZRef.current.minZ,cb.min.z),maxZ:Math.max(heartZRef.current.maxZ,cb.max.z)};}
+      if(entry.system==='cardiac'&&entry.mesh.visible){
+        const nm=entry.name??'';
+        const isVenaCavaTail=/inferior vena cava|inferior segment/i.test(nm)&&entry.mesh.position.y<-0.15;
+        if(!isVenaCavaTail){
+          const cb=new T.Box3().setFromObject(entry.mesh);
+          if(!cb.isEmpty())heartZRef.current={minZ:Math.min(heartZRef.current.minZ,cb.min.z),maxZ:Math.max(heartZRef.current.maxZ,cb.max.z)};
+        }
+      }
       if(entry.system==='brain'&&entry.mesh.visible){const bb=new T.Box3().setFromObject(entry.mesh);if(!bb.isEmpty())brainXRef.current={minX:Math.min(brainXRef.current.minX,bb.min.x),maxX:Math.max(brainXRef.current.maxX,bb.max.x)};}
     });
     if(st.isolate&&!selBox.isEmpty()){
@@ -366,7 +374,7 @@ export default function ZAnatomyScene({atlas,state,onSelect,onProgress,onError,f
         }else{
           const {minZ,maxZ}=heartZRef.current;
           clipPlaneRef.current.normal.set(0,0,-1);
-          clipPlaneRef.current.constant=(maxZ>minZ)?(minZ+(maxZ-minZ)*0.52):0;
+          clipPlaneRef.current.constant=(maxZ>minZ)?(minZ+(maxZ-minZ)*0.46):0;
         }
         rendererRef.current.clippingPlanes=[clipPlaneRef.current];
       }else if(slicePct<100){
